@@ -6,6 +6,7 @@ const STAT_COLUMNS = {
   scorers: 'goals',
   assists: 'assists',
   saves: 'saves',
+  defenses: 'defenses',
 };
 
 export const handler = async (event) => {
@@ -29,12 +30,15 @@ export const handler = async (event) => {
       return {
         statusCode: 400,
         headers: { 'Access-Control-Allow-Origin': '*' },
-        body: JSON.stringify({ error: 'category must be one of: scorers, assists, saves' }),
+        body: JSON.stringify({
+          error: 'category must be one of: scorers, assists, saves, defenses',
+        }),
       };
     }
 
     const rawLimit = Number(event.queryStringParameters?.limit);
-    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(Math.floor(rawLimit), 100) : 10;
+    const limit =
+      Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(Math.floor(rawLimit), 100) : 10;
 
     const query = `
       SELECT

@@ -37,7 +37,11 @@ export const handler = async (event) => {
   }
 
   if (!validateAdmin(event)) {
-    return { statusCode: 401, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Unauthorized' }) };
+    return {
+      statusCode: 401,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ error: 'Unauthorized' }),
+    };
   }
 
   if (event.httpMethod !== 'POST' && event.httpMethod !== 'PUT') {
@@ -63,6 +67,7 @@ export const handler = async (event) => {
       goals,
       assists,
       saves,
+      defenses,
       appearances,
       photo,
       bio,
@@ -123,6 +128,7 @@ export const handler = async (event) => {
           goals = ${goals},
           assists = ${assists},
           saves = ${saves},
+          defenses = ${defenses ?? 0},
           appearances = ${appearances},
           photo = ${photo},
           bio = ${bio},
@@ -150,6 +156,7 @@ export const handler = async (event) => {
           goals = ${goals},
           assists = ${assists},
           saves = ${saves},
+          defenses = ${defenses ?? 0},
           appearances = ${appearances},
           photo = ${photo},
           bio = ${bio},

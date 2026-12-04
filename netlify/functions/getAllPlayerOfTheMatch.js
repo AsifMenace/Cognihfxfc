@@ -1,12 +1,12 @@
-import { neon } from "@netlify/neon";
+import { neon } from '@netlify/neon';
 
 const sql = neon();
 
 export const handler = async (event) => {
-  if (event.httpMethod !== "GET") {
+  if (event.httpMethod !== 'GET') {
     return {
       statusCode: 405,
-      body: JSON.stringify({ error: "Method Not Allowed" }),
+      body: JSON.stringify({ error: 'Method Not Allowed' }),
     };
   }
 
@@ -16,7 +16,8 @@ export const handler = async (event) => {
       SELECT potm.match_id, p.id, p.name, p.photo, p.jersey_number, p.position,
              COALESCE(mg.goals, 0) as goals,
              COALESCE(pms.assists, 0) as assists,
-             COALESCE(pms.saves, 0) as saves
+             COALESCE(pms.saves, 0) as saves,
+             COALESCE(pms.defenses, 0) as defenses
       FROM playerofthematch potm
       JOIN players p ON potm.player_id = p.id
       LEFT JOIN (
@@ -37,6 +38,7 @@ export const handler = async (event) => {
         goals: Number(row.goals),
         assists: Number(row.assists),
         saves: Number(row.saves),
+        defenses: Number(row.defenses),
         jerseyNumber: row.jersey_number,
         position: row.position,
       };
@@ -55,7 +57,8 @@ export const handler = async (event) => {
           COALESCE(gc.player_id, pms.player_id) AS player_id,
           COALESCE(gc.goals, 0) AS goals,
           COALESCE(pms.assists, 0) AS assists,
-          COALESCE(pms.saves, 0) AS saves
+          COALESCE(pms.saves, 0) AS saves,
+          COALESCE(pms.defenses, 0) AS defenses
         FROM goal_counts gc
         FULL OUTER JOIN player_match_stats pms
           ON gc.match_id = pms.match_id AND gc.player_id = pms.player_id
@@ -63,7 +66,7 @@ export const handler = async (event) => {
       scored AS (
         SELECT
           c.match_id, p.id, p.name, p.photo, p.jersey_number, p.position,
-          c.goals, c.assists, c.saves,
+          c.goals, c.assists, c.saves, c.defenses,
           ROW_NUMBER() OVER (
             PARTITION BY c.match_id
             ORDER BY (c.goals * 3 + c.assists * 2 + c.saves * 1) DESC, p.jersey_number ASC
@@ -84,6 +87,7 @@ export const handler = async (event) => {
         goals: Number(row.goals),
         assists: Number(row.assists),
         saves: Number(row.saves),
+        defenses: Number(row.defenses),
         jerseyNumber: row.jersey_number,
         position: row.position,
       };
@@ -91,13 +95,13 @@ export const handler = async (event) => {
 
     return {
       statusCode: 200,
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: { 'Access-Control-Allow-Origin': '*' },
       body: JSON.stringify(potmMap),
     };
   } catch (error) {
     return {
       statusCode: 500,
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: { 'Access-Control-Allow-Origin': '*' },
       body: JSON.stringify({ error: error.message }),
     };
   }

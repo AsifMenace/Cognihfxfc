@@ -14,6 +14,7 @@ interface Player {
   goals: number;
   assists: number;
   saves: number;
+  defenses: number;
   appearances: number;
   skill: number;
   photo: string;
@@ -62,7 +63,9 @@ const EditPlayer: React.FC = () => {
     fetchPlayer();
   }, [id]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     if (!form) return;
     const target = e.target;
     if (target instanceof HTMLInputElement && target.type === 'checkbox') {
@@ -115,6 +118,7 @@ const EditPlayer: React.FC = () => {
           jerseyNumber: Number(form.jerseyNumber),
           goals: Number(form.goals),
           assists: Number(form.assists),
+          defenses: Number(form.defenses),
           appearances: Number(form.appearances),
           skill: Number(form.skill),
         }),
@@ -133,9 +137,10 @@ const EditPlayer: React.FC = () => {
     }
   };
 
-  const inputCls = "w-full px-4 py-2 bg-slate-700 text-white rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none";
-  const labelCls = "block mb-1 text-sm font-bold text-gray-300";
-  const sectionLabelCls = "text-xs font-black text-yellow-400 uppercase tracking-widest mb-4 pt-2";
+  const inputCls =
+    'w-full px-4 py-2 bg-slate-700 text-white rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none';
+  const labelCls = 'block mb-1 text-sm font-bold text-gray-300';
+  const sectionLabelCls = 'text-xs font-black text-yellow-400 uppercase tracking-widest mb-4 pt-2';
 
   if (loading) {
     return (
@@ -171,11 +176,24 @@ const EditPlayer: React.FC = () => {
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className={labelCls}>Name</label>
-              <input type="text" name="name" value={form.name} onChange={handleChange} required className={inputCls} />
+              <input
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                className={inputCls}
+              />
             </div>
             <div>
               <label className={labelCls}>Position</label>
-              <select name="position" value={form.position} onChange={handleChange} required className={inputCls}>
+              <select
+                name="position"
+                value={form.position}
+                onChange={handleChange}
+                required
+                className={inputCls}
+              >
                 <option value="Goalkeeper">Goalkeeper</option>
                 <option value="Defender">Defender</option>
                 <option value="Midfielder">Midfielder</option>
@@ -184,23 +202,56 @@ const EditPlayer: React.FC = () => {
             </div>
             <div>
               <label className={labelCls}>Jersey Number</label>
-              <input type="number" name="jerseyNumber" value={form.jerseyNumber} onChange={handleChange} required className={inputCls} />
+              <input
+                type="number"
+                name="jerseyNumber"
+                value={form.jerseyNumber}
+                onChange={handleChange}
+                required
+                className={inputCls}
+              />
             </div>
             <div>
               <label className={labelCls}>Age</label>
-              <input type="number" name="age" value={form.age} onChange={handleChange} required className={inputCls} />
+              <input
+                type="number"
+                name="age"
+                value={form.age}
+                onChange={handleChange}
+                required
+                className={inputCls}
+              />
             </div>
             <div>
               <label className={labelCls}>Nationality</label>
-              <input type="text" name="nationality" value={form.nationality} onChange={handleChange} required className={inputCls} />
+              <input
+                type="text"
+                name="nationality"
+                value={form.nationality}
+                onChange={handleChange}
+                required
+                className={inputCls}
+              />
             </div>
             <div>
               <label className={labelCls}>Height</label>
-              <input type="text" name="height" value={form.height} onChange={handleChange} className={inputCls} />
+              <input
+                type="text"
+                name="height"
+                value={form.height}
+                onChange={handleChange}
+                className={inputCls}
+              />
             </div>
             <div>
               <label className={labelCls}>Weight</label>
-              <input type="text" name="weight" value={form.weight} onChange={handleChange} className={inputCls} />
+              <input
+                type="text"
+                name="weight"
+                value={form.weight}
+                onChange={handleChange}
+                className={inputCls}
+              />
             </div>
           </div>
 
@@ -210,25 +261,68 @@ const EditPlayer: React.FC = () => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className={labelCls}>Goals</label>
-                <input type="number" name="goals" value={form.goals} onChange={handleChange} className={inputCls} />
+                <input
+                  type="number"
+                  name="goals"
+                  value={form.goals}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
               </div>
               <div>
                 <label className={labelCls}>Assists</label>
-                <input type="number" name="assists" value={form.assists} onChange={handleChange} className={inputCls} />
+                <input
+                  type="number"
+                  name="assists"
+                  value={form.assists}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Defenses</label>
+                <input
+                  type="number"
+                  name="defenses"
+                  value={form.defenses}
+                  onChange={handleChange}
+                  min="0"
+                  className={inputCls}
+                />
               </div>
               {form.position === 'Goalkeeper' && (
                 <div>
                   <label className={labelCls}>Saves</label>
-                  <input type="number" name="saves" value={form.saves} onChange={handleChange} className={inputCls} />
+                  <input
+                    type="number"
+                    name="saves"
+                    value={form.saves}
+                    onChange={handleChange}
+                    className={inputCls}
+                  />
                 </div>
               )}
               <div>
                 <label className={labelCls}>Appearances</label>
-                <input type="number" name="appearances" value={form.appearances} onChange={handleChange} className={inputCls} />
+                <input
+                  type="number"
+                  name="appearances"
+                  value={form.appearances}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
               </div>
               <div>
                 <label className={labelCls}>Skill Level (1–10)</label>
-                <input type="number" name="skill" value={form.skill || ''} onChange={handleChange} min="1" max="10" className={inputCls} />
+                <input
+                  type="number"
+                  name="skill"
+                  value={form.skill || ''}
+                  onChange={handleChange}
+                  min="1"
+                  max="10"
+                  className={inputCls}
+                />
               </div>
             </div>
           </div>
@@ -239,21 +333,51 @@ const EditPlayer: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <label className={labelCls}>Phone Number</label>
-                <input type="tel" name="contact" placeholder="e.g. 9056928230" value={form.contact} onChange={handleChange} className={inputCls} />
+                <input
+                  type="tel"
+                  name="contact"
+                  placeholder="e.g. 9056928230"
+                  value={form.contact}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
               </div>
               <div>
                 <label className={labelCls}>Street Address</label>
-                <input type="text" name="address" placeholder="e.g. 5670 Spring Garden Road" value={form.address} onChange={handleChange} className={inputCls} />
-                <p className="text-xs text-gray-500 mt-1">Halifax, NS appended automatically. Saving a new address updates the map pin.</p>
+                <input
+                  type="text"
+                  name="address"
+                  placeholder="e.g. 5670 Spring Garden Road"
+                  value={form.address}
+                  onChange={handleChange}
+                  className={inputCls}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Halifax, NS appended automatically. Saving a new address updates the map pin.
+                </p>
               </div>
               <label className="flex items-center gap-3 cursor-pointer py-1">
-                <input type="checkbox" name="hasCar" checked={form.hasCar} onChange={handleChange} className="w-4 h-4 accent-yellow-400" />
+                <input
+                  type="checkbox"
+                  name="hasCar"
+                  checked={form.hasCar}
+                  onChange={handleChange}
+                  className="w-4 h-4 accent-yellow-400"
+                />
                 <span className="text-gray-300 font-medium">Has a car</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer py-1">
-                <input type="checkbox" name="runner" checked={form.runner} onChange={handleChange} className="w-4 h-4 accent-yellow-400" />
+                <input
+                  type="checkbox"
+                  name="runner"
+                  checked={form.runner}
+                  onChange={handleChange}
+                  className="w-4 h-4 accent-yellow-400"
+                />
                 <span className="text-gray-300 font-medium">🏃 Runner</span>
-                <span className="text-xs text-gray-500">(used to balance runners across squads)</span>
+                <span className="text-xs text-gray-500">
+                  (used to balance runners across squads)
+                </span>
               </label>
             </div>
           </div>
@@ -268,15 +392,35 @@ const EditPlayer: React.FC = () => {
                   <span className="px-5 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-medium hover:from-blue-500 hover:to-purple-500 transition text-sm">
                     Choose File
                   </span>
-                  <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-                  <span className="text-gray-400 text-sm">{uploadingImage ? 'Uploading...' : 'Replace photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <span className="text-gray-400 text-sm">
+                    {uploadingImage ? 'Uploading...' : 'Replace photo'}
+                  </span>
                 </label>
                 {uploadingImage && <p className="text-cyan-400 text-sm mt-2">Uploading...</p>}
-                {form.photo && <img src={form.photo} alt="Preview" className="mt-3 w-32 h-40 object-cover rounded-lg shadow-lg" />}
+                {form.photo && (
+                  <img
+                    src={form.photo}
+                    alt="Preview"
+                    className="mt-3 w-32 h-40 object-cover rounded-lg shadow-lg"
+                  />
+                )}
               </div>
               <div>
                 <label className={labelCls}>Bio</label>
-                <textarea name="bio" value={form.bio} onChange={handleChange} rows={3} placeholder="Short player bio..." className={`${inputCls} resize-none`} />
+                <textarea
+                  name="bio"
+                  value={form.bio}
+                  onChange={handleChange}
+                  rows={3}
+                  placeholder="Short player bio..."
+                  className={`${inputCls} resize-none`}
+                />
               </div>
             </div>
           </div>

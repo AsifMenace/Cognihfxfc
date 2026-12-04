@@ -84,25 +84,28 @@ const HallOfFame: React.FC = () => {
   const [topScorers, setTopScorers] = useState<Entry[]>([]);
   const [topAssists, setTopAssists] = useState<Entry[]>([]);
   const [topSaves, setTopSaves] = useState<Entry[]>([]);
+  const [topDefenses, setTopDefenses] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [scorersRes, assistsRes, savesRes] = await Promise.all([
+        const [scorersRes, assistsRes, savesRes, defensesRes] = await Promise.all([
           fetch(`${BASE_URL}/getHallOfFame?category=scorers&limit=15`),
           fetch(`${BASE_URL}/getHallOfFame?category=assists&limit=15`),
           fetch(`${BASE_URL}/getHallOfFame?category=saves&limit=15`),
+          fetch(`${BASE_URL}/getHallOfFame?category=defenses&limit=15`),
         ]);
 
-        if (!scorersRes.ok || !assistsRes.ok || !savesRes.ok) {
+        if (!scorersRes.ok || !assistsRes.ok || !savesRes.ok || !defensesRes.ok) {
           throw new Error('Failed to load hall of fame data');
         }
 
         setTopScorers(await scorersRes.json());
         setTopAssists(await assistsRes.json());
         setTopSaves(await savesRes.json());
+        setTopDefenses(await defensesRes.json());
       } catch (err) {
         setError((err as Error).message);
       } finally {
@@ -141,6 +144,13 @@ const HallOfFame: React.FC = () => {
           unit="saves"
           icon={<StatBadge emoji="🧤" color="teal" />}
           entries={topSaves}
+          loading={loading}
+        />
+        <LeaderboardSection
+          title="GOLDEN SHIELD"
+          unit="defenses"
+          icon={<StatBadge emoji="🛡️" color="teal" />}
+          entries={topDefenses}
           loading={loading}
         />
 
