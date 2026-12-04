@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Trophy } from "lucide-react";
-import { football } from "@lucide/lab";
+import React, { useEffect, useState } from 'react';
+import { Trophy } from 'lucide-react';
+import { football } from '@lucide/lab';
 
 type PlayerOfTheMatch = {
   matchId?: number;
@@ -9,6 +9,7 @@ type PlayerOfTheMatch = {
   goals: number;
   assists: number;
   saves: number;
+  defenses: number;
   jerseyNumber: number;
   position?: string;
 };
@@ -17,20 +18,18 @@ type PlayerOfTheMatchProps = {
   matchId?: number;
 };
 
-export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({
-  matchId,
-}) => {
+export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({ matchId }) => {
   const [player, setPlayer] = useState<PlayerOfTheMatch | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const fetchPlayer = async () => {
-      let url = "/.netlify/functions/getPlayerOfTheMatch";
+      let url = '/.netlify/functions/getPlayerOfTheMatch';
       if (matchId !== undefined) url += `?match_id=${matchId}`;
 
       try {
         const res = await fetch(url);
-        if (!res.ok) throw new Error("Failed");
+        if (!res.ok) throw new Error('Failed');
         const data = await res.json();
         setPlayer(data);
         setTimeout(() => setIsLoaded(true), 400);
@@ -52,22 +51,19 @@ export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({
 
   // 🆕 LOGIC: Field player vs Goalkeeper
   const isGoalkeeper =
-    player.position?.toLowerCase().includes("Goalkeeper") ||
-    player.position?.toLowerCase().includes("keeper") ||
-    player.position?.toLowerCase().includes("goal");
+    player.position?.toLowerCase().includes('Goalkeeper') ||
+    player.position?.toLowerCase().includes('keeper') ||
+    player.position?.toLowerCase().includes('goal');
 
   const showGoalsAssists = !isGoalkeeper;
   const showSaves = isGoalkeeper;
 
   return (
     <>
-      <div
-        className="relative w-[340px] mx-auto"
-        style={{ perspective: "1000px" }}
-      >
+      <div className="relative w-[340px] mx-auto" style={{ perspective: '1000px' }}>
         <div
           className={`relative transform-gpu transition-all duration-1000 ${
-            isLoaded ? "scale-100 opacity-100" : "scale-90 opacity-0"
+            isLoaded ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
           }`}
         >
           <div className="relative w-full h-[520px] rounded-3xl overflow-hidden shadow-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 border-4 border-yellow-500/30">
@@ -82,9 +78,7 @@ export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({
                 <div className="absolute -inset-2 bg-yellow-400/40 blur-3xl animate-pulse"></div>
                 <div className="relative bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-900 font-black text-xs uppercase tracking-widest px-3 py-2 rounded-full shadow-2xl border-3 border-yellow-300 flex items-center gap-2">
                   <Trophy size={40} className="text-slate-900" />
-                  {matchId !== undefined
-                    ? "PLAYER OF THE MATCH"
-                    : "LAST MATCH HERO"}
+                  {matchId !== undefined ? 'PLAYER OF THE MATCH' : 'LAST MATCH HERO'}
                 </div>
               </div>
             </div>
@@ -105,37 +99,48 @@ export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({
               </h2>
             </div>
 
-            {/* 🆕 DYNAMIC STATS BADGE - Goals+Assists OR Saves */}
+            {/* Match stats for the selected player */}
             <div className="absolute top-96 left-1/2 -translate-x-1/2 z-40">
               <div className="animate-bounce-in">
                 {showGoalsAssists ? (
-                  /* 🔥 FIELD PLAYER: Goals + Assists */
-                  <div className="bg-gradient-to-br from-blue-500 via-emerald-500 to-blue-600 text-white font-black text-2xl px-8 py-4 rounded-3xl shadow-2xl border-4 border-white/30 flex items-center gap-4 backdrop-blur-sm">
-                    <div className="flex flex-col items-center">
-                      <div className="text-5xl mb-1">⚽</div>
-                      <div className="text-3xl font-black leading-none">
-                        {player.goals}
-                      </div>
+                  <div className="grid grid-cols-3 gap-4 bg-gradient-to-br from-blue-500 via-emerald-500 to-blue-600 text-white px-5 py-3 rounded-3xl shadow-2xl border-4 border-white/30 backdrop-blur-sm">
+                    <div
+                      className="flex flex-col items-center"
+                      aria-label={`${player.goals} goals`}
+                    >
+                      <span className="text-4xl mb-1">⚽</span>
+                      <span className="text-2xl font-black leading-none">{player.goals}</span>
                     </div>
-                    <div className="w-px h-12 bg-white/50 mx-2"></div>
-                    <div className="flex flex-col items-center">
-                      <div className="text-4xl mb-1">🅰️</div>
-                      <div className="text-3xl font-black leading-none">
-                        {player.assists}
-                      </div>
+                    <div
+                      className="flex flex-col items-center"
+                      aria-label={`${player.assists} assists`}
+                    >
+                      <span className="text-4xl mb-1">🅰️</span>
+                      <span className="text-2xl font-black leading-none">{player.assists}</span>
+                    </div>
+                    <div
+                      className="flex flex-col items-center"
+                      aria-label={`${player.defenses} defenses`}
+                    >
+                      <span className="text-4xl mb-1">🛡️</span>
+                      <span className="text-2xl font-black leading-none">{player.defenses}</span>
                     </div>
                   </div>
                 ) : (
-                  /* 🧤 GOALKEEPER: Saves only */
-                  <div className="bg-gradient-to-br from-yellow-500 to-orange-500 text-slate-900 font-black text-2xl px-12 py-6 rounded-3xl shadow-2xl border-4 border-yellow-300 flex items-center gap-4 backdrop-blur-sm">
-                    <span className="text-6xl">🧤</span>
-                    <div className="text-right">
-                      <div className="text-6xl leading-none font-black">
-                        {player.saves}
-                      </div>
-                      <div className="text-2xl font-bold -mt-2 tracking-wide uppercase">
-                        {player.saves === 1 ? "SAVE" : "SAVES"}
-                      </div>
+                  <div className="grid grid-cols-2 gap-6 bg-gradient-to-br from-yellow-500 to-orange-500 text-slate-900 px-7 py-4 rounded-3xl shadow-2xl border-4 border-yellow-300 backdrop-blur-sm">
+                    <div
+                      className="flex flex-col items-center"
+                      aria-label={`${player.saves} saves`}
+                    >
+                      <span className="text-5xl mb-1">🧤</span>
+                      <span className="text-3xl font-black leading-none">{player.saves}</span>
+                    </div>
+                    <div
+                      className="flex flex-col items-center"
+                      aria-label={`${player.defenses} defenses`}
+                    >
+                      <span className="text-5xl mb-1">🛡️</span>
+                      <span className="text-3xl font-black leading-none">{player.defenses}</span>
                     </div>
                   </div>
                 )}
@@ -158,7 +163,7 @@ export const PlayerOfTheMatch: React.FC<PlayerOfTheMatchProps> = ({
                     className="absolute w-3 h-3 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full animate-confetti"
                     style={{
                       left: `${10 + i * 8}%`,
-                      top: "-10px",
+                      top: '-10px',
                       animationDelay: `${i * 0.12}s`,
                     }}
                   />

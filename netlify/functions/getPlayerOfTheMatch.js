@@ -1,4 +1,4 @@
-import { neon } from "@netlify/neon";
+import { neon } from '@netlify/neon';
 
 export async function handler(event) {
   const sql = neon();
@@ -18,7 +18,7 @@ export async function handler(event) {
     if (!matchId) {
       return {
         statusCode: 404,
-        body: JSON.stringify({ error: "No matches found" }),
+        body: JSON.stringify({ error: 'No matches found' }),
       };
     }
 
@@ -27,7 +27,8 @@ export async function handler(event) {
       SELECT p.id, p.name, p.photo, p.jersey_Number,p.position,
              COALESCE(mg.count, 0) as goals,
              COALESCE(pms.assists, 0) as assists,
-             COALESCE(pms.saves, 0) as saves
+             COALESCE(pms.saves, 0) as saves,
+             COALESCE(pms.defenses, 0) as defenses
       FROM playerofthematch potm
       JOIN players p ON potm.player_id = p.id
       LEFT JOIN (
@@ -52,6 +53,7 @@ export async function handler(event) {
     COALESCE(mg.goals, 0) as goals,
     COALESCE(pms.assists, 0) as assists,
     COALESCE(pms.saves, 0) as saves,
+    COALESCE(pms.defenses, 0) as defenses,
     (COALESCE(mg.goals, 0) * 3 +
      COALESCE(pms.assists, 0) * 2 +
      COALESCE(pms.saves, 0) * 1) as score
@@ -64,7 +66,7 @@ export async function handler(event) {
   ) mg ON mg.player_id = p.id
   LEFT JOIN player_match_stats pms ON pms.player_id = p.id AND pms.match_id = ${matchId}
   WHERE mg.goals > 0 OR pms.assists > 0 OR pms.saves > 0
-  GROUP BY p.id, p.name, p.photo, p.jersey_Number, p.position, mg.goals, pms.assists, pms.saves
+  GROUP BY p.id, p.name, p.photo, p.jersey_Number, p.position, mg.goals, pms.assists, pms.saves, pms.defenses
   ORDER BY score DESC, p.jersey_Number ASC
   LIMIT 1
 `;
@@ -72,7 +74,7 @@ export async function handler(event) {
       if (topPlayer.length === 0) {
         return {
           statusCode: 404,
-          body: JSON.stringify({ error: "No player stats found" }),
+          body: JSON.stringify({ error: 'No player stats found' }),
         };
       }
 
@@ -89,6 +91,7 @@ export async function handler(event) {
         goals: Number(potm.goals),
         assists: Number(potm.assists),
         saves: Number(potm.saves),
+        defenses: Number(potm.defenses),
         jerseyNumber: potm.jerseyNumber,
         position: potm.position,
         score: Number(potm.score),
