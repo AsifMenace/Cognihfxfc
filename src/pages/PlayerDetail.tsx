@@ -29,6 +29,7 @@ interface Player {
   goals: number;
   assists: number;
   saves: number;
+  defenses: number;
   appearances: number;
   photo: string;
   bio: string;
@@ -234,7 +235,7 @@ const PlayerDetail: React.FC = () => {
                 <h2 className="text-2xl font-black text-yellow-400 mb-6 text-center">
                   SEASON STATISTICS
                 </h2>
-                <div className="grid grid-cols-3 gap-6 text-center">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
                   <div>
                     <div className="w-20 h-20 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-3">
                       {player.position === 'Goalkeeper' ? (
@@ -257,6 +258,13 @@ const PlayerDetail: React.FC = () => {
                     </div>
                     <div className="text-4xl font-black text-white">{player.assists}</div>
                     <div className="text-sm text-gray-400">Assists</div>
+                  </div>
+                  <div>
+                    <div className="w-20 h-20 bg-amber-600/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <ShieldCheck className="text-amber-400" size={32} />
+                    </div>
+                    <div className="text-4xl font-black text-white">{player.defenses}</div>
+                    <div className="text-sm text-gray-400">Defenses</div>
                   </div>
                   <div>
                     <div className="w-20 h-20 bg-purple-600/20 rounded-full flex items-center justify-center mx-auto mb-3">

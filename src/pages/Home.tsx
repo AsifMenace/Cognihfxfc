@@ -71,6 +71,26 @@ interface Match {
   opponent_logo?: string | null;
 }
 
+interface BallonDorWinner {
+  month: string;
+  id: number;
+  name: string;
+  position: string;
+  photo?: string | null;
+  goals: number;
+  assists: number;
+  saves: number;
+  defenses: number;
+}
+
+function formatAwardMonth(month: string): string {
+  const [year, monthNumber] = month.split('-');
+  return new Date(Number(year), Number(monthNumber) - 1, 1).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 type HomeProps = {
   isAdmin: boolean;
 };
@@ -83,6 +103,7 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
   const [matches, setMatches] = useState<Match[]>([]);
   const [nextGame, setNextGame] = useState<Match | null>(null);
   const [lineups, setLineups] = useState<Player[]>([]);
+  const [ballonDorWinner, setBallonDorWinner] = useState<BallonDorWinner | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | undefined>(undefined);
@@ -145,6 +166,13 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
       }
     };
     fetchData();
+  }, [BASE_URL]);
+
+  useEffect(() => {
+    fetch(`${BASE_URL}/monthlyBallonDor`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((winner: BallonDorWinner | null) => setBallonDorWinner(winner))
+      .catch(() => setBallonDorWinner(null));
   }, [BASE_URL]);
 
   const squadCount = players.length;
@@ -371,9 +399,7 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
               <span className="text-2xl drop-shadow-md transition-transform duration-500 group-hover:rotate-[360deg]">
                 ⚽
               </span>
-              <span className="relative tracking-wide drop-shadow-sm">
-                WORLD CUP PREDICTOR
-              </span>
+              <span className="relative tracking-wide drop-shadow-sm">WORLD CUP PREDICTOR</span>
               {/* host-nation flags */}
               <span className="relative text-base md:text-lg leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-125">
                 🇺🇸🇨🇦🇲🇽
@@ -608,6 +634,74 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
           <section className="max-w-lg mx-auto my-6">
             <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl shadow-2xl border border-slate-700 p-4 sm:p-6">
               <BookingVotingWidget />
+            </div>
+          </section>
+        )}
+
+        {ballonDorWinner && (
+          <section className="max-w-lg mx-auto my-6">
+            <div className="relative overflow-hidden rounded-2xl border border-yellow-400/50 bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950/70 p-5 sm:p-7 text-white shadow-2xl">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-yellow-300 via-amber-500 to-yellow-300" />
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-yellow-300">
+                    {formatAwardMonth(ballonDorWinner.month)}
+                  </p>
+                  <h2 className="mt-1 text-lg sm:text-xl font-black">MONTHLY BALLON D’OR</h2>
+                </div>
+                <span className="text-3xl" aria-hidden="true">
+                  🏆
+                </span>
+              </div>
+
+              <div className="mt-5 flex items-center gap-4">
+                {ballonDorWinner.photo ? (
+                  <img
+                    src={ballonDorWinner.photo}
+                    alt={ballonDorWinner.name}
+                    className="h-16 w-16 rounded-full object-cover ring-2 ring-yellow-400 shadow-lg"
+                  />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-700 text-xl font-black ring-2 ring-yellow-400">
+                    {ballonDorWinner.name[0]}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/player/${ballonDorWinner.id}`}
+                    className="block truncate text-xl font-black text-white hover:text-yellow-300"
+                  >
+                    {ballonDorWinner.name}
+                  </Link>
+                  <p className="mt-0.5 text-sm text-slate-300">{ballonDorWinner.position}</p>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+                {[
+                  { icon: '⚽', value: ballonDorWinner.goals, label: 'Goals' },
+                  { icon: '🅰️', value: ballonDorWinner.assists, label: 'Assists' },
+                  { icon: '🧤', value: ballonDorWinner.saves, label: 'Saves' },
+                  { icon: '🛡️', value: ballonDorWinner.defenses, label: 'Defenses' },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-lg border border-white/10 bg-black/20 px-1.5 py-2"
+                  >
+                    <p className="text-sm sm:text-base font-black">
+                      {stat.icon} {stat.value}
+                    </p>
+                    <p className="mt-0.5 text-[10px] sm:text-xs text-slate-400">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <Link
+                to="/standings"
+                className="mt-5 flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-sm font-bold text-yellow-300 hover:text-yellow-200"
+              >
+                View League Standings <ChevronRight size={16} />
+              </Link>
             </div>
           </section>
         )}

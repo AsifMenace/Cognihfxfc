@@ -37,7 +37,11 @@ export const handler = async (event) => {
   }
 
   if (!validateAdmin(event)) {
-    return { statusCode: 401, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Unauthorized' }) };
+    return {
+      statusCode: 401,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ error: 'Unauthorized' }),
+    };
   }
 
   if (event.httpMethod !== 'POST') {
@@ -104,9 +108,9 @@ export const handler = async (event) => {
 
     await sql`
       INSERT INTO players
-        (name, position, age, nationality, jersey_number, height, weight, goals, assists, appearances, skill, photo, bio, address, has_car, contact, lat, lng, runner)
+        (name, position, age, nationality, jersey_number, height, weight, goals, assists, defenses, appearances, skill, photo, bio, address, has_car, contact, lat, lng, runner)
       VALUES
-        (${name}, ${position}, ${age}, ${nationality}, ${jerseyNumber}, ${height}, ${weight}, ${goals || 0}, ${assists || 0}, ${appearances || 0}, ${skill || null}, ${playerPhoto}, ${bio || ''}, ${address || null}, ${hasCar ?? false}, ${contact || null}, ${lat}, ${lng}, ${runner ?? false});
+        (${name}, ${position}, ${age}, ${nationality}, ${jerseyNumber}, ${height}, ${weight}, ${goals || 0}, ${assists || 0}, 0, ${appearances || 0}, ${skill || null}, ${playerPhoto}, ${bio || ''}, ${address || null}, ${hasCar ?? false}, ${contact || null}, ${lat}, ${lng}, ${runner ?? false});
     `;
 
     return {

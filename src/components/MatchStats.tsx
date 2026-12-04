@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from 'react';
 
 interface MatchStat {
   id: number;
@@ -7,6 +7,7 @@ interface MatchStat {
   position: string;
   assists: number;
   saves: number;
+  defenses: number;
 }
 
 interface MatchStatsProps {
@@ -16,7 +17,7 @@ interface MatchStatsProps {
 
 export const MatchStats: React.FC<MatchStatsProps> = ({ matchId, stats }) => {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   if (!stats || stats.length === 0) {
     return (
@@ -52,7 +53,7 @@ export const MatchStats: React.FC<MatchStatsProps> = ({ matchId, stats }) => {
           <h2 className="text-5xl md:text-6xl font-black bg-gradient-to-r from-yellow-400 via-orange-400 to-yellow-500 bg-clip-text text-transparent mb-4 tracking-tight">
             MATCH STATISTICS
           </h2>
-          <div className="flex justify-center gap-8 text-2xl font-bold text-gray-300 max-w-2xl mx-auto">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-lg sm:text-2xl font-bold text-gray-300 max-w-3xl mx-auto">
             <div className="flex items-center gap-2">
               <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center">
                 <span className="text-xl">🅰️</span>
@@ -64,6 +65,12 @@ export const MatchStats: React.FC<MatchStatsProps> = ({ matchId, stats }) => {
                 <span className="text-xl">🧤</span>
               </div>
               <span>SAVES</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-12 h-12 bg-amber-500/20 rounded-full flex items-center justify-center">
+                <span className="text-xl">🛡️</span>
+              </div>
+              <span>DEFENSES</span>
             </div>
           </div>
         </div>
@@ -85,12 +92,8 @@ export const MatchStats: React.FC<MatchStatsProps> = ({ matchId, stats }) => {
                       key={player.id}
                       className="flex items-center justify-between p-4 bg-white/10 backdrop-blur-sm rounded-xl hover:bg-white/20 transition-all duration-200"
                     >
-                      <span className="font-bold text-white truncate">
-                        {player.name}
-                      </span>
-                      <span className="text-2xl font-black text-blue-400">
-                        {player.assists}
-                      </span>
+                      <span className="font-bold text-white truncate">{player.name}</span>
+                      <span className="text-2xl font-black text-blue-400">{player.assists}</span>
                     </div>
                   ))}
               </div>
@@ -112,12 +115,31 @@ export const MatchStats: React.FC<MatchStatsProps> = ({ matchId, stats }) => {
                       key={player.id}
                       className="flex items-center justify-between p-4 bg-white/10 backdrop-blur-sm rounded-xl hover:bg-white/20 transition-all duration-200"
                     >
-                      <span className="font-bold text-white truncate">
-                        {player.name}
-                      </span>
-                      <span className="text-2xl font-black text-green-400">
-                        {player.saves}
-                      </span>
+                      <span className="font-bold text-white truncate">{player.name}</span>
+                      <span className="text-2xl font-black text-green-400">{player.saves}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* DEFENSES SECTION */}
+          {stats.filter((s) => s.defenses > 0).length > 0 && (
+            <div className="bg-gradient-to-br from-amber-500/10 to-amber-600/10 border border-amber-500/30 rounded-2xl p-6 hover:shadow-amber-500/25 transition-all duration-300">
+              <h4 className="text-xl sm:text-2xl font-black text-white mb-2 text-center flex items-center justify-center gap-2">
+                🛡️ DEFENSES
+              </h4>
+              <div className="space-y-3">
+                {stats
+                  .filter((s) => s.defenses > 0)
+                  .sort((a, b) => b.defenses - a.defenses)
+                  .map((player) => (
+                    <div
+                      key={player.id}
+                      className="flex items-center justify-between p-4 bg-white/10 backdrop-blur-sm rounded-xl hover:bg-white/20 transition-all duration-200"
+                    >
+                      <span className="font-bold text-white truncate">{player.name}</span>
+                      <span className="text-2xl font-black text-amber-400">{player.defenses}</span>
                     </div>
                   ))}
               </div>

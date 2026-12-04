@@ -33,6 +33,7 @@ interface Player {
   goals: number;
   assists: number;
   saves: number;
+  defenses: number;
   appearances: number;
   photo?: string;
   bio?: string;
@@ -79,6 +80,7 @@ interface MatchStat {
   position: string;
   assists: number;
   saves: number;
+  defenses: number;
 }
 
 function shareLineupText(match: Match): string {
@@ -224,6 +226,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
   const [selectedStatsPlayerId, setSelectedStatsPlayerId] = useState<string>('');
   const [assistsCount, setAssistsCount] = useState<string>('');
   const [savesCount, setSavesCount] = useState<string>('');
+  const [defensesCount, setDefensesCount] = useState<string>('');
   const [loadingStats, setLoadingStats] = useState<boolean>(false);
   const [statsError, setStatsError] = useState<string>('');
   const [statsSuccess, setStatsSuccess] = useState<string>('');
@@ -260,6 +263,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
           matchId: match.id,
           saves: parseInt(savesCount || '0'),
           assists: parseInt(assistsCount || '0'),
+          defenses: parseInt(defensesCount || '0'),
         }),
       });
 
@@ -268,6 +272,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
         setSelectedStatsPlayerId('');
         setAssistsCount('');
         setSavesCount('');
+        setDefensesCount('');
 
         await fetchMatchStats();
 
@@ -430,9 +435,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
     { id: match?.opponent_id, name: match?.opponent_name },
   ].filter(
     (t, i, arr): t is { id: number; name: string } =>
-      typeof t.id === 'number' &&
-      !!t.name &&
-      arr.findIndex((o) => o.id === t.id) === i
+      typeof t.id === 'number' && !!t.name && arr.findIndex((o) => o.id === t.id) === i
   );
 
   const lineupGroups = matchTeams
@@ -447,9 +450,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
     players.forEach((p) => playerTeamIds.set(p.id, team.id));
   });
 
-  const groupedPlayerIds = new Set(
-    lineupGroups.flatMap((g) => g.players.map((p) => p.id))
-  );
+  const groupedPlayerIds = new Set(lineupGroups.flatMap((g) => g.players.map((p) => p.id)));
   const otherPlayers = allPlayers.filter((p) => !groupedPlayerIds.has(p.id));
 
   const renderPlayerOption = (p: Player) => (
@@ -479,9 +480,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
   // Single pass so away/opponent goals stay in the order they were added,
   // matching the Games page.
   const awayScorers = scorers.filter(
-    (s) =>
-      s.team_name === match?.away_team_name ||
-      s.team_name === match?.opponent_name
+    (s) => s.team_name === match?.away_team_name || s.team_name === match?.opponent_name
   );
 
   async function handleAddGoal(e: React.FormEvent) {
@@ -953,7 +952,12 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                   <div className="flex items-center justify-between gap-1 sm:gap-4 md:gap-6">
                     {/* Home team */}
                     <div className="flex-1 flex flex-col items-center gap-1 text-center min-w-0">
-                      <TeamBadge color={homeColor} name={homeTeamName} size={40} logoUrl={homeLogo} />
+                      <TeamBadge
+                        color={homeColor}
+                        name={homeTeamName}
+                        size={40}
+                        logoUrl={homeLogo}
+                      />
                       <span className="font-black text-xs sm:text-sm md:text-lg text-white leading-tight truncate w-full px-1">
                         {homeTeamName.toUpperCase()}
                       </span>
@@ -986,7 +990,12 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
 
                     {/* Away team */}
                     <div className="flex-1 flex flex-col items-center gap-1 text-center min-w-0">
-                      <TeamBadge color={awayColor} name={awayTeamName} size={40} logoUrl={awayLogo} />
+                      <TeamBadge
+                        color={awayColor}
+                        name={awayTeamName}
+                        size={40}
+                        logoUrl={awayLogo}
+                      />
                       <span className="font-black text-xs sm:text-sm md:text-lg text-white leading-tight truncate w-full px-1">
                         {awayTeamName.toUpperCase()}
                       </span>
@@ -1262,7 +1271,7 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
           <Card className="border-green-500/30">
             <h2 className="text-xl font-black text-yellow-400 mb-4 text-center">ADD MATCH STATS</h2>
             <form onSubmit={handleAddMatchStats} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {/* Player - DIFFERENT STATE */}
                 <div>
                   <label className="block text-sm font-bold text-gray-300 mb-1">PLAYER</label>
@@ -1280,13 +1289,16 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                         if (existingStat) {
                           setAssistsCount(existingStat.assists.toString());
                           setSavesCount(existingStat.saves.toString());
+                          setDefensesCount(existingStat.defenses.toString());
                         } else {
                           setAssistsCount('0');
                           setSavesCount('0');
+                          setDefensesCount('0');
                         }
                       } else {
                         setAssistsCount('0');
                         setSavesCount('0');
+                        setDefensesCount('0');
                       }
                     }}
                     className="w-full px-4 py-2 bg-slate-700 text-white rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none"
@@ -1305,7 +1317,9 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                   <div className="flex items-stretch gap-2">
                     <button
                       type="button"
-                      onClick={() => setAssistsCount((c) => String(Math.max(0, (parseInt(c || '0') || 0) - 1)))}
+                      onClick={() =>
+                        setAssistsCount((c) => String(Math.max(0, (parseInt(c || '0') || 0) - 1)))
+                      }
                       className="px-4 bg-slate-600 hover:bg-slate-500 text-white font-black text-lg rounded-lg transition-colors select-none"
                       aria-label="Decrease assists"
                     >
@@ -1341,7 +1355,9 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                         <button
                           type="button"
                           disabled={savesDisabled}
-                          onClick={() => setSavesCount((c) => String(Math.max(0, (parseInt(c || '0') || 0) - 1)))}
+                          onClick={() =>
+                            setSavesCount((c) => String(Math.max(0, (parseInt(c || '0') || 0) - 1)))
+                          }
                           className="px-4 bg-slate-600 hover:bg-slate-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-lg rounded-lg transition-colors select-none"
                           aria-label="Decrease saves"
                         >
@@ -1363,7 +1379,9 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                         <button
                           type="button"
                           disabled={savesDisabled}
-                          onClick={() => setSavesCount((c) => String((parseInt(c || '0') || 0) + 1))}
+                          onClick={() =>
+                            setSavesCount((c) => String((parseInt(c || '0') || 0) + 1))
+                          }
                           className="px-4 bg-slate-600 hover:bg-slate-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-lg rounded-lg transition-colors select-none"
                           aria-label="Increase saves"
                         >
@@ -1375,6 +1393,39 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                   {selectedStatsPlayerId && !isGoalkeeper(selectedStatsPlayerId) && (
                     <p className="text-xs text-gray-500 mt-1">Saves only for goalkeepers</p>
                   )}
+                </div>
+
+                {/* Defenses */}
+                <div>
+                  <label className="block text-sm font-bold text-gray-300 mb-1">DEFENSES</label>
+                  <div className="flex items-stretch gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDefensesCount((c) => String(Math.max(0, (parseInt(c || '0') || 0) - 1)))
+                      }
+                      className="px-4 bg-slate-600 hover:bg-slate-500 text-white font-black text-lg rounded-lg transition-colors select-none"
+                      aria-label="Decrease defenses"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      value={defensesCount}
+                      onChange={(e) => setDefensesCount(e.target.value)}
+                      placeholder="0"
+                      className="w-full px-4 py-2 bg-slate-700 text-white text-center rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDefensesCount((c) => String((parseInt(c || '0') || 0) + 1))}
+                      className="px-4 bg-slate-600 hover:bg-slate-500 text-white font-black text-lg rounded-lg transition-colors select-none"
+                      aria-label="Increase defenses"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               </div>
 

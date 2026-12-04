@@ -63,7 +63,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home isAdmin={isAdmin} />} />
             <Route path="/games" element={<Games />} />
-            <Route path="/standings" element={<LeagueStandings />} />
+            <Route path="/standings" element={<LeagueStandings isAdmin={isAdmin} />} />
             <Route path="/hall-of-fame" element={<HallOfFame />} />
             <Route path="/predict" element={<WcPredict />} />
 

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { TeamBadge } from "../components/TeamBadge";
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { TeamBadge } from '../components/TeamBadge';
+import { getAdminHeaders } from '../utils/auth';
 
 type Scorer = {
   id: number;
@@ -26,6 +27,30 @@ type Saver = {
   photo?: string;
 };
 
+type Defender = {
+  id: number;
+  name: string;
+  defenses: number;
+  position: string;
+  photo?: string;
+};
+
+type AwardCategory = 'Golden Boot' | 'Golden Playmaker' | 'Golden Glove' | 'Golden Shield';
+
+type AwardCandidate = {
+  id: number;
+  name: string;
+  position: string;
+  photo?: string;
+  goals: number;
+  assists: number;
+  saves: number;
+  defenses: number;
+  categories: AwardCategory[];
+};
+
+type BallonDorWinner = Omit<AwardCandidate, 'categories'>;
+
 interface Standing {
   team_id: number;
   team_name: string;
@@ -42,16 +67,16 @@ interface Standing {
 }
 
 function formatMonthLabel(yyyyMM: string): string {
-  const [year, month] = yyyyMM.split("-");
+  const [year, month] = yyyyMM.split('-');
   const date = new Date(Number(year), Number(month) - 1, 1);
-  return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
 function currentYYYYMM(): string {
   return new Date().toISOString().slice(0, 7);
 }
 
-export const LeagueStandings: React.FC = () => {
+export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const [availableMonths, setAvailableMonths] = useState<string[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentYYYYMM());
 
@@ -59,12 +84,18 @@ export const LeagueStandings: React.FC = () => {
   const [topScorers, setTopScorers] = useState<Scorer[]>([]);
   const [topAssisters, setTopAssisters] = useState<Assister[]>([]);
   const [topSavers, setTopSavers] = useState<Saver[]>([]);
+  const [topDefenders, setTopDefenders] = useState<Defender[]>([]);
+  const [ballonDorWinner, setBallonDorWinner] = useState<BallonDorWinner | null>(null);
+  const [selectedWinnerId, setSelectedWinnerId] = useState('');
+  const [savingWinner, setSavingWinner] = useState(false);
+  const [winnerMessage, setWinnerMessage] = useState<string | null>(null);
+  const [winnerError, setWinnerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Fetch available months once on mount
   useEffect(() => {
-    fetch("/.netlify/functions/getLeagueMonths")
+    fetch('/.netlify/functions/getLeagueMonths')
       .then((r) => r.json())
       .then((months: string[]) => {
         setAvailableMonths(months);
@@ -83,26 +114,44 @@ export const LeagueStandings: React.FC = () => {
       setError(null);
       try {
         const m = selectedMonth;
-        const [standingsRes, scorersRes, assistersRes, saversRes] =
-          await Promise.all([
+        const [standingsRes, scorersRes, assistersRes, saversRes, defendersRes] = await Promise.all(
+          [
             fetch(`/.netlify/functions/getLeagueStandings?month=${m}`),
             fetch(`/.netlify/functions/getLeagueTopScorers?limit=10&month=${m}`),
             fetch(`/.netlify/functions/getLeagueTopAssists?limit=10&month=${m}`),
             fetch(`/.netlify/functions/getLeagueTopSaves?limit=10&month=${m}`),
-          ]);
+            fetch(`/.netlify/functions/getLeagueTopDefenses?limit=10&month=${m}`),
+          ]
+        );
 
         if (
           !standingsRes.ok ||
           !scorersRes.ok ||
           !assistersRes.ok ||
-          !saversRes.ok
+          !saversRes.ok ||
+          !defendersRes.ok
         )
-          throw new Error("Failed to load data");
+          throw new Error('Failed to load data');
 
         setStandings(await standingsRes.json());
         setTopScorers(await scorersRes.json());
         setTopAssisters(await assistersRes.json());
         setTopSavers(await saversRes.json());
+        setTopDefenders(await defendersRes.json());
+
+        const winnerRes = await fetch(`/.netlify/functions/monthlyBallonDor?month=${m}`).catch(
+          () => null
+        );
+        if (winnerRes?.ok) {
+          const winner: BallonDorWinner | null = await winnerRes.json();
+          setBallonDorWinner(winner);
+          setSelectedWinnerId(winner ? String(winner.id) : '');
+          setWinnerError(null);
+        } else {
+          setBallonDorWinner(null);
+          setSelectedWinnerId('');
+          setWinnerError('Monthly winner storage is unavailable. Run the Ballon d’Or migration.');
+        }
       } catch (err) {
         setError((err as Error).message);
       } finally {
@@ -126,12 +175,85 @@ export const LeagueStandings: React.FC = () => {
     if (canGoNext) setSelectedMonth(availableMonths[currentIndex - 1]);
   };
 
+  const candidateMap = new Map<number, AwardCandidate>();
+  const addCandidates = (
+    players: Array<{
+      id: number;
+      name: string;
+      position: string;
+      photo?: string;
+      goals?: number;
+      assists?: number;
+      saves?: number;
+      defenses?: number;
+    }>,
+    category: AwardCategory,
+    stat: 'goals' | 'assists' | 'saves' | 'defenses'
+  ) => {
+    players.forEach((player) => {
+      const candidate = candidateMap.get(player.id) ?? {
+        id: player.id,
+        name: player.name,
+        position: player.position,
+        photo: player.photo,
+        goals: 0,
+        assists: 0,
+        saves: 0,
+        defenses: 0,
+        categories: [],
+      };
+      candidate[stat] = player[stat] ?? 0;
+      if (!candidate.categories.includes(category)) candidate.categories.push(category);
+      candidateMap.set(player.id, candidate);
+    });
+  };
+
+  addCandidates(topScorers, 'Golden Boot', 'goals');
+  addCandidates(topAssisters, 'Golden Playmaker', 'assists');
+  addCandidates(topSavers, 'Golden Glove', 'saves');
+  addCandidates(topDefenders, 'Golden Shield', 'defenses');
+
+  if (ballonDorWinner && !candidateMap.has(ballonDorWinner.id)) {
+    candidateMap.set(ballonDorWinner.id, { ...ballonDorWinner, categories: [] });
+  }
+
+  const awardCandidates = [...candidateMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const selectedCandidate = awardCandidates.find(
+    (candidate) => candidate.id === Number(selectedWinnerId)
+  );
+
+  const handleSaveWinner = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedCandidate) return;
+
+    setSavingWinner(true);
+    setWinnerMessage(null);
+    setWinnerError(null);
+    try {
+      const response = await fetch('/.netlify/functions/monthlyBallonDor', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ month: selectedMonth, playerId: selectedCandidate.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to save winner');
+
+      const { categories: _categories, ...winner } = selectedCandidate;
+      setBallonDorWinner(winner);
+      setWinnerMessage(
+        `${selectedCandidate.name} saved as the ${formatMonthLabel(selectedMonth)} winner.`
+      );
+    } catch (error) {
+      setWinnerError(error instanceof Error ? error.message : 'Failed to save winner');
+    } finally {
+      setSavingWinner(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <div className="text-3xl font-bold text-yellow-400 animate-pulse">
-          LOADING...
-        </div>
+        <div className="text-3xl font-bold text-yellow-400 animate-pulse">LOADING...</div>
       </div>
     );
   }
@@ -213,11 +335,14 @@ export const LeagueStandings: React.FC = () => {
                       key={team.team_id}
                       className="border-b border-slate-700 hover:bg-slate-700/50 transition-all"
                     >
-                      <td className="py-3 px-6 text-center font-bold text-lg">
-                        {index + 1}
-                      </td>
+                      <td className="py-3 px-6 text-center font-bold text-lg">{index + 1}</td>
                       <td className="py-3 px-6 flex items-center gap-3">
-                        <TeamBadge color={team.team_color} name={team.team_name} size={28} logoUrl={team.team_logo} />
+                        <TeamBadge
+                          color={team.team_color}
+                          name={team.team_name}
+                          size={28}
+                          logoUrl={team.team_logo}
+                        />
                         <span className="font-semibold text-sm truncate">
                           {team.team_name.toUpperCase()}
                         </span>
@@ -226,21 +351,13 @@ export const LeagueStandings: React.FC = () => {
                         {team.points}
                       </td>
                       <td className="py-3 px-6 text-center">{team.played}</td>
-                      <td className="py-3 px-6 text-center text-green-400">
-                        {team.wins}
-                      </td>
-                      <td className="py-3 px-6 text-center text-gray-400">
-                        {team.draws}
-                      </td>
-                      <td className="py-3 px-6 text-center text-red-400">
-                        {team.losses}
-                      </td>
+                      <td className="py-3 px-6 text-center text-green-400">{team.wins}</td>
+                      <td className="py-3 px-6 text-center text-gray-400">{team.draws}</td>
+                      <td className="py-3 px-6 text-center text-red-400">{team.losses}</td>
                       <td className="py-3 px-6 text-center">{team.goals_for}</td>
-                      <td className="py-3 px-6 text-center">
-                        {team.goals_against}
-                      </td>
+                      <td className="py-3 px-6 text-center">{team.goals_against}</td>
                       <td className="py-3 px-6 text-center font-medium">
-                        {team.goal_difference > 0 ? "+" : ""}
+                        {team.goal_difference > 0 ? '+' : ''}
                         {team.goal_difference}
                       </td>
                     </tr>
@@ -251,11 +368,116 @@ export const LeagueStandings: React.FC = () => {
           </div>
         )}
 
+        {/* MONTHLY BALLON D'OR */}
+        <section className="relative overflow-hidden rounded-2xl border border-yellow-400/50 bg-gradient-to-br from-slate-800 via-slate-900 to-amber-950/70 p-6 sm:p-8 mb-8 shadow-2xl">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-yellow-300 via-amber-500 to-yellow-300" />
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">
+              {formatMonthLabel(selectedMonth)}
+            </p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-black text-white">MONTHLY BALLON D’OR</h2>
+          </div>
+
+          {ballonDorWinner ? (
+            <div className="mt-6 flex flex-col items-center text-center">
+              {ballonDorWinner.photo ? (
+                <img
+                  src={ballonDorWinner.photo}
+                  alt={ballonDorWinner.name}
+                  className="h-24 w-24 rounded-full object-cover ring-4 ring-yellow-400 shadow-xl"
+                />
+              ) : (
+                <div className="h-24 w-24 rounded-full bg-slate-700 ring-4 ring-yellow-400 flex items-center justify-center text-3xl font-black text-white">
+                  {ballonDorWinner.name[0]}
+                </div>
+              )}
+              <Link
+                to={`/player/${ballonDorWinner.id}`}
+                className="mt-4 text-2xl font-black text-yellow-300 hover:text-yellow-200"
+              >
+                {ballonDorWinner.name.toUpperCase()}
+              </Link>
+              <p className="mt-1 text-sm text-slate-300">{ballonDorWinner.position}</p>
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl">
+                {[
+                  { icon: '⚽', label: 'Goals', value: ballonDorWinner.goals },
+                  { icon: '🅰️', label: 'Assists', value: ballonDorWinner.assists },
+                  { icon: '🧤', label: 'Saves', value: ballonDorWinner.saves },
+                  { icon: '🛡️', label: 'Defenses', value: ballonDorWinner.defenses },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-lg border border-white/10 bg-black/20 px-3 py-2"
+                  >
+                    <p className="text-lg font-black text-white">
+                      {stat.icon} {stat.value}
+                    </p>
+                    <p className="text-xs text-slate-400">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-6 text-center text-slate-300">
+              No winner selected for this month yet.
+            </p>
+          )}
+
+          {isAdmin && (
+            <form
+              onSubmit={handleSaveWinner}
+              className="mx-auto mt-6 max-w-2xl border-t border-white/10 pt-5"
+            >
+              <label
+                htmlFor="ballon-dor-winner"
+                className="block text-sm font-bold text-slate-200 mb-2"
+              >
+                Select from this month’s award top 10s
+              </label>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <select
+                  id="ballon-dor-winner"
+                  value={selectedWinnerId}
+                  onChange={(event) => {
+                    setSelectedWinnerId(event.target.value);
+                    setWinnerMessage(null);
+                  }}
+                  className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-white focus:border-yellow-400 focus:outline-none"
+                  disabled={awardCandidates.length === 0}
+                >
+                  <option value="">Choose a player</option>
+                  {awardCandidates.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.name} —{' '}
+                      {candidate.categories.length > 0
+                        ? candidate.categories.join(', ')
+                        : 'Current winner'}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={!selectedCandidate || savingWinner}
+                  className="rounded-lg bg-yellow-400 px-5 py-3 font-black text-slate-950 transition-colors hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingWinner ? 'SAVING…' : 'SAVE WINNER'}
+                </button>
+              </div>
+              {selectedCandidate && (
+                <p className="mt-2 text-xs text-slate-400">
+                  ⚽ {selectedCandidate.goals} goals · 🅰️ {selectedCandidate.assists} assists · 🧤{' '}
+                  {selectedCandidate.saves} saves · 🛡️ {selectedCandidate.defenses} defenses
+                </p>
+              )}
+              {winnerMessage && <p className="mt-3 text-sm text-green-300">{winnerMessage}</p>}
+              {winnerError && <p className="mt-3 text-sm text-red-300">{winnerError}</p>}
+            </form>
+          )}
+        </section>
+
         {/* TOP SCORERS */}
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-yellow-500/20 shadow-2xl p-6 mb-8">
-          <h3 className="text-xl font-bold text-yellow-400 mb-4">
-            GOLDEN BOOT ⚽
-          </h3>
+          <h3 className="text-xl font-bold text-yellow-400 mb-4">GOLDEN BOOT ⚽</h3>
           {topScorers.length === 0 ? (
             <p className="text-gray-500 text-sm">No scorer data for this month.</p>
           ) : (
@@ -265,8 +487,8 @@ export const LeagueStandings: React.FC = () => {
                   key={player.id}
                   className={`flex items-center gap-3 p-3 rounded-lg ${
                     idx === 0
-                      ? "bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl"
-                      : "bg-slate-700/50 hover:bg-slate-600/50"
+                      ? 'bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl'
+                      : 'bg-slate-700/50 hover:bg-slate-600/50'
                   }`}
                 >
                   {player.photo ? (
@@ -281,9 +503,7 @@ export const LeagueStandings: React.FC = () => {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">
-                      {player.name.toUpperCase()}
-                    </p>
+                    <p className="font-bold text-sm truncate">{player.name.toUpperCase()}</p>
                     <p className="text-xs opacity-70">{player.position}</p>
                   </div>
                   <div className="text-right">
@@ -298,9 +518,7 @@ export const LeagueStandings: React.FC = () => {
 
         {/* GOLDEN PLAYMAKER */}
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-yellow-500/20 shadow-2xl p-6 mb-8">
-          <h3 className="text-xl font-bold text-yellow-400 mb-4">
-            GOLDEN PLAYMAKER 🅰️
-          </h3>
+          <h3 className="text-xl font-bold text-yellow-400 mb-4">GOLDEN PLAYMAKER 🅰️</h3>
           {topAssisters.length === 0 ? (
             <p className="text-gray-500 text-sm">No assist data for this month.</p>
           ) : (
@@ -310,8 +528,8 @@ export const LeagueStandings: React.FC = () => {
                   key={player.id}
                   className={`flex items-center gap-3 p-3 rounded-lg ${
                     idx === 0
-                      ? "bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl"
-                      : "bg-slate-700/50 hover:bg-slate-600/50"
+                      ? 'bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl'
+                      : 'bg-slate-700/50 hover:bg-slate-600/50'
                   }`}
                 >
                   {player.photo ? (
@@ -326,9 +544,7 @@ export const LeagueStandings: React.FC = () => {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">
-                      {player.name.toUpperCase()}
-                    </p>
+                    <p className="font-bold text-sm truncate">{player.name.toUpperCase()}</p>
                     <p className="text-xs opacity-70">{player.position}</p>
                   </div>
                   <div className="text-right">
@@ -343,9 +559,7 @@ export const LeagueStandings: React.FC = () => {
 
         {/* GOLDEN GLOVE */}
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-yellow-500/20 shadow-2xl p-6 mb-8">
-          <h3 className="text-xl font-bold text-yellow-400 mb-4">
-            GOLDEN GLOVE 🧤
-          </h3>
+          <h3 className="text-xl font-bold text-yellow-400 mb-4">GOLDEN GLOVE 🧤</h3>
           {topSavers.length === 0 ? (
             <p className="text-gray-500 text-sm">No saves data for this month.</p>
           ) : (
@@ -355,8 +569,8 @@ export const LeagueStandings: React.FC = () => {
                   key={player.id}
                   className={`flex items-center gap-3 p-3 rounded-lg ${
                     idx === 0
-                      ? "bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl"
-                      : "bg-slate-700/50 hover:bg-slate-600/50"
+                      ? 'bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl'
+                      : 'bg-slate-700/50 hover:bg-slate-600/50'
                   }`}
                 >
                   {player.photo ? (
@@ -371,14 +585,53 @@ export const LeagueStandings: React.FC = () => {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">
-                      {player.name.toUpperCase()}
-                    </p>
+                    <p className="font-bold text-sm truncate">{player.name.toUpperCase()}</p>
                     <p className="text-xs opacity-70">{player.position}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-black">{player.saves}</p>
                     <p className="text-xs opacity-70">saves</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* GOLDEN SHIELD */}
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-yellow-500/20 shadow-2xl p-6 mb-8">
+          <h3 className="text-xl font-bold text-yellow-400 mb-4">GOLDEN SHIELD 🛡️</h3>
+          {topDefenders.length === 0 ? (
+            <p className="text-gray-500 text-sm">No defense data for this month.</p>
+          ) : (
+            <div className="space-y-3">
+              {topDefenders.map((player, idx) => (
+                <div
+                  key={player.id}
+                  className={`flex items-center gap-3 p-3 rounded-lg ${
+                    idx === 0
+                      ? 'bg-gradient-to-r from-yellow-600 to-amber-600 text-slate-900 shadow-xl'
+                      : 'bg-slate-700/50 hover:bg-slate-600/50'
+                  }`}
+                >
+                  {player.photo ? (
+                    <img
+                      src={player.photo}
+                      alt=""
+                      className="w-10 h-10 rounded-full object-cover ring-2 ring-white/50"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-gray-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-white/50">
+                      {player.name[0]}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm truncate">{player.name.toUpperCase()}</p>
+                    <p className="text-xs opacity-70">{player.position}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-black">{player.defenses}</p>
+                    <p className="text-xs opacity-70">defenses</p>
                   </div>
                 </div>
               ))}

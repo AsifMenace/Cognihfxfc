@@ -38,6 +38,7 @@ export const handler = async (event) => {
         goals,
         assists,
         saves,
+        defenses,
         appearances,
         photo,
         bio,
