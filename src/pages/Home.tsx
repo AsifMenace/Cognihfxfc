@@ -73,6 +73,7 @@ interface Match {
 
 interface BallonDorWinner {
   month: string;
+  awardName?: string | null;
   id: number;
   name: string;
   position: string;
@@ -647,7 +648,9 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-yellow-300">
                     {formatAwardMonth(ballonDorWinner.month)}
                   </p>
-                  <h2 className="mt-1 text-lg sm:text-xl font-black">MONTHLY BALLON D’OR</h2>
+                  <h2 className="mt-1 text-lg sm:text-xl font-black">
+                    {ballonDorWinner.awardName?.trim() || 'Ballon d’Or'}
+                  </h2>
                 </div>
                 <span className="text-3xl" aria-hidden="true">
                   🏆

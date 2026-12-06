@@ -30,7 +30,7 @@ export const handler = async (event) => {
     try {
       const rows = await sql`
         WITH selected_award AS (
-          SELECT month, player_id
+          SELECT month, player_id, award_name
           FROM monthly_ballon_dor
           WHERE month = COALESCE(
             ${month || null},
@@ -40,6 +40,7 @@ export const handler = async (event) => {
         )
         SELECT
           award.month,
+          award.award_name AS "awardName",
           p.id,
           p.name,
           p.position,
@@ -117,17 +118,22 @@ export const handler = async (event) => {
   }
 
   try {
-    const { month, playerId } = JSON.parse(event.body || '{}');
+    const { month, playerId, awardName = '' } = JSON.parse(event.body || '{}');
     const parsedPlayerId = Number(playerId);
+    const normalizedAwardName = typeof awardName === 'string' ? awardName.trim() : null;
     if (
       !/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') ||
       !Number.isInteger(parsedPlayerId) ||
-      parsedPlayerId < 1
+      parsedPlayerId < 1 ||
+      normalizedAwardName === null ||
+      normalizedAwardName.length > 80
     ) {
       return {
         statusCode: 400,
         headers: CORS_HEADERS,
-        body: JSON.stringify({ error: 'A valid month and playerId are required' }),
+        body: JSON.stringify({
+          error: 'A valid month, playerId, and award name (up to 80 characters) are required',
+        }),
       };
     }
 
@@ -141,10 +147,13 @@ export const handler = async (event) => {
     }
 
     await sql`
-      INSERT INTO monthly_ballon_dor (month, player_id)
-      VALUES (${month}, ${parsedPlayerId})
+      INSERT INTO monthly_ballon_dor (month, player_id, award_name)
+      VALUES (${month}, ${parsedPlayerId}, ${normalizedAwardName || null})
       ON CONFLICT (month)
-      DO UPDATE SET player_id = EXCLUDED.player_id, updated_at = NOW()
+      DO UPDATE SET
+        player_id = EXCLUDED.player_id,
+        award_name = EXCLUDED.award_name,
+        updated_at = NOW()
     `;
 
     return {
