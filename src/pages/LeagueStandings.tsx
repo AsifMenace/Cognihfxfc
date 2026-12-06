@@ -49,7 +49,9 @@ type AwardCandidate = {
   categories: AwardCategory[];
 };
 
-type BallonDorWinner = Omit<AwardCandidate, 'categories'>;
+type BallonDorWinner = Omit<AwardCandidate, 'categories'> & { awardName: string | null };
+
+const DEFAULT_AWARD_NAME = 'Ballon d’Or';
 
 interface Standing {
   team_id: number;
@@ -87,6 +89,7 @@ export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
   const [topDefenders, setTopDefenders] = useState<Defender[]>([]);
   const [ballonDorWinner, setBallonDorWinner] = useState<BallonDorWinner | null>(null);
   const [selectedWinnerId, setSelectedWinnerId] = useState('');
+  const [awardName, setAwardName] = useState('');
   const [savingWinner, setSavingWinner] = useState(false);
   const [winnerMessage, setWinnerMessage] = useState<string | null>(null);
   const [winnerError, setWinnerError] = useState<string | null>(null);
@@ -146,10 +149,12 @@ export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
           const winner: BallonDorWinner | null = await winnerRes.json();
           setBallonDorWinner(winner);
           setSelectedWinnerId(winner ? String(winner.id) : '');
+          setAwardName(winner?.awardName ?? '');
           setWinnerError(null);
         } else {
           setBallonDorWinner(null);
           setSelectedWinnerId('');
+          setAwardName('');
           setWinnerError('Monthly winner storage is unavailable. Run the Ballon d’Or migration.');
         }
       } catch (err) {
@@ -233,13 +238,17 @@ export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
       const response = await fetch('/.netlify/functions/monthlyBallonDor', {
         method: 'POST',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ month: selectedMonth, playerId: selectedCandidate.id }),
+        body: JSON.stringify({
+          month: selectedMonth,
+          playerId: selectedCandidate.id,
+          awardName,
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Failed to save winner');
 
       const { categories: _categories, ...winner } = selectedCandidate;
-      setBallonDorWinner(winner);
+      setBallonDorWinner({ ...winner, awardName: awardName.trim() || null });
       setWinnerMessage(
         `${selectedCandidate.name} saved as the ${formatMonthLabel(selectedMonth)} winner.`
       );
@@ -375,7 +384,9 @@ export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">
               {formatMonthLabel(selectedMonth)}
             </p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-black text-white">MONTHLY BALLON D’OR</h2>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-black text-white">
+              {ballonDorWinner?.awardName || DEFAULT_AWARD_NAME}
+            </h2>
           </div>
 
           {ballonDorWinner ? (
@@ -434,6 +445,25 @@ export const LeagueStandings: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => 
               >
                 Select from this month’s award top 10s
               </label>
+              <label
+                htmlFor="ballon-dor-name"
+                className="mb-2 mt-4 block text-sm font-bold text-slate-200"
+              >
+                Award name{' '}
+                <span className="font-normal text-slate-400">(leave blank for Ballon d’Or)</span>
+              </label>
+              <input
+                id="ballon-dor-name"
+                type="text"
+                maxLength={80}
+                value={awardName}
+                onChange={(event) => {
+                  setAwardName(event.target.value);
+                  setWinnerMessage(null);
+                }}
+                placeholder="Ballon d’Or"
+                className="mb-4 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-white focus:border-yellow-400 focus:outline-none"
+              />
               <div className="flex flex-col sm:flex-row gap-3">
                 <select
                   id="ballon-dor-winner"
