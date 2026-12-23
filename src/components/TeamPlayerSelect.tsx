@@ -1,4 +1,5 @@
 import Select, { GroupBase } from 'react-select';
+import { getReadableTeamColor, isDarkTeamColor } from '../utils/teamColor';
 
 export type TeamPlayer = {
   id: number;
@@ -100,27 +101,36 @@ export function TeamPlayerSelect({
       isClearable={clearable}
       placeholder={placeholder}
       noOptionsMessage={() => 'No players found'}
-      formatOptionLabel={({ player, teamLabel, teamColor }) => (
-        <div className="flex min-h-8 items-center gap-3">
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white/80 text-xs font-black uppercase text-white"
-            style={{ backgroundColor: teamColor }}
-          >
-            {player.name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join('')}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
-          <span className="shrink-0 text-right text-xs text-slate-400">
-            <span className="block">{player.position || 'Player'}</span>
-            <span className="block text-[10px]" style={{ color: teamColor }}>
-              {teamLabel}
+      formatOptionLabel={({ player, teamLabel, teamColor }) => {
+        const teamColorIsDark = isDarkTeamColor(teamColor);
+        return (
+          <div className="flex min-h-8 items-center gap-3">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white/80 text-xs font-black uppercase"
+              style={{
+                backgroundColor: teamColorIsDark ? '#e2e8f0' : teamColor,
+                color: teamColorIsDark ? '#0f172a' : '#ffffff',
+              }}
+            >
+              {player.name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join('')}
             </span>
-          </span>
-        </div>
-      )}
+            <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
+            <span className="shrink-0 text-right text-xs text-slate-300">
+              <span className="block">{player.position || 'Player'}</span>
+              <span
+                className="block text-[10px] font-semibold"
+                style={{ color: getReadableTeamColor(teamColor) }}
+              >
+                {teamLabel}
+              </span>
+            </span>
+          </div>
+        );
+      }}
       formatGroupLabel={(group) => (
         <span className="flex items-center gap-2">
           <span
@@ -140,7 +150,7 @@ export function TeamPlayerSelect({
           boxShadow: state.isFocused ? `0 0 0 1px ${accentColor}` : 'none',
           ':hover': { borderColor: accentColor },
         }),
-        input: (base) => ({ ...base, color: '#fff' }),
+        input: (base) => ({ ...base, color: '#fff', fontSize: '16px' }),
         placeholder: (base) => ({ ...base, color: '#94a3b8' }),
         singleValue: (base) => ({ ...base, color: '#fff' }),
         menu: (base) => ({
