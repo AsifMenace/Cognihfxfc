@@ -1,12 +1,12 @@
-import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 type AdminLoginProps = {
   setIsAdmin: (isAdmin: boolean) => void;
 };
 
 export function AdminLogin({ setIsAdmin }: AdminLoginProps) {
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -17,22 +17,25 @@ export function AdminLogin({ setIsAdmin }: AdminLoginProps) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/.netlify/functions/adminLogin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/.netlify/functions/adminLogin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const { token } = await res.json();
-        localStorage.setItem("adminToken", token);
+        const { token } = data;
+        localStorage.setItem('adminToken', token);
         setIsAdmin(true);
-        const intendedPath = location.state?.intended || "/";
+        const intendedPath = location.state?.intended || '/';
         navigate(intendedPath, { replace: true });
+      } else if (res.status === 401) {
+        setError(data.error || 'Incorrect password');
       } else {
-        setError("Incorrect password");
+        setError(data.error || 'Admin login service unavailable. Run the app with Netlify Dev.');
       }
     } catch {
-      setError("Login failed. Please try again.");
+      setError('Could not reach admin login. Run the app with Netlify Dev and try again.');
     } finally {
       setLoading(false);
     }
@@ -40,10 +43,7 @@ export function AdminLogin({ setIsAdmin }: AdminLoginProps) {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded shadow-md w-full max-w-sm"
-      >
+      <form onSubmit={handleSubmit} className="bg-white p-8 rounded shadow-md w-full max-w-sm">
         <label htmlFor="admin-password" className="block mb-2 font-bold">
           Admin Password
         </label>
@@ -60,7 +60,7 @@ export function AdminLogin({ setIsAdmin }: AdminLoginProps) {
           disabled={loading}
           className="bg-blue-600 text-white px-3 py-2 rounded w-full disabled:bg-blue-300"
         >
-          {loading ? "Logging in..." : "Login"}
+          {loading ? 'Logging in...' : 'Login'}
         </button>
         {error && <p className="text-red-600 mt-2">{error}</p>}
       </form>

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { toPng } from 'html-to-image';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getAdminHeaders } from '../utils/auth';
-import { Calendar, MapPin, Clock } from 'lucide-react';
+import { Calendar, MapPin, Clock, ClipboardList } from 'lucide-react';
 import CountdownTimer from '../components/CountdownTimer';
 import { parseMatchDateTime } from '../components/dateUtils';
 import Select, { MultiValue } from 'react-select';
@@ -20,6 +20,7 @@ const kitColorName = (hex?: string | null): string | undefined =>
 import Card from '../components/Card';
 import Title from '../components/Title';
 import { MatchStats } from '../components/MatchStats';
+import { TeamPlayerSelect, TeamPlayerGroup } from '../components/TeamPlayerSelect';
 
 type MatchCentreProps = {
   isAdmin: boolean;
@@ -429,12 +430,24 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
   // match_players lineup, which carries a per-match team_id) grouped under
   // their team, then everyone else under "Other Players".
   const matchTeams = [
-    { id: match?.home_team_id, name: match?.home_team_name },
-    { id: match?.away_team_id, name: match?.away_team_name },
-    { id: match?.cogni_id, name: match?.cogni_name },
-    { id: match?.opponent_id, name: match?.opponent_name },
+    {
+      id: match?.home_team_id,
+      name: match?.home_team_name,
+      color: match?.home_display_color || match?.home_team_color || '#94a3b8',
+    },
+    {
+      id: match?.away_team_id,
+      name: match?.away_team_name,
+      color: match?.away_display_color || match?.away_team_color || '#94a3b8',
+    },
+    { id: match?.cogni_id, name: match?.cogni_name, color: match?.cogni_color || '#94a3b8' },
+    {
+      id: match?.opponent_id,
+      name: match?.opponent_name,
+      color: match?.opponent_color || '#94a3b8',
+    },
   ].filter(
-    (t, i, arr): t is { id: number; name: string } =>
+    (t, i, arr): t is { id: number; name: string; color: string } =>
       typeof t.id === 'number' && !!t.name && arr.findIndex((o) => o.id === t.id) === i
   );
 
@@ -452,29 +465,11 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
 
   const groupedPlayerIds = new Set(lineupGroups.flatMap((g) => g.players.map((p) => p.id)));
   const otherPlayers = allPlayers.filter((p) => !groupedPlayerIds.has(p.id));
-
-  const renderPlayerOption = (p: Player) => (
-    <option key={p.id} value={p.id.toString()}>
-      {p.name} ({p.position})
-    </option>
-  );
-
-  // No lineup recorded yet -> nothing to prioritise, so keep a flat list.
-  const renderPlayerOptions = () =>
-    lineupGroups.length === 0 ? (
-      allPlayers.map(renderPlayerOption)
-    ) : (
-      <>
-        {lineupGroups.map(({ team, players }) => (
-          <optgroup key={team.id} label={team.name}>
-            {players.map(renderPlayerOption)}
-          </optgroup>
-        ))}
-        {otherPlayers.length > 0 && (
-          <optgroup label="Other Players">{otherPlayers.map(renderPlayerOption)}</optgroup>
-        )}
-      </>
-    );
+  const matchPlayerGroups: TeamPlayerGroup[] = lineupGroups.map(({ team, players }) => ({
+    label: team.name,
+    color: team.color,
+    players,
+  }));
 
   const homeScorers = scorers.filter((s) => s.team_name === match?.home_team_name);
   // Single pass so away/opponent goals stay in the order they were added,
@@ -485,7 +480,10 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
 
   async function handleAddGoal(e: React.FormEvent) {
     e.preventDefault();
-    if (!match) return;
+    if (!match || !selectedPlayerId || !selectedGoalTeamId) {
+      setError('Please select a player and team.');
+      return;
+    }
     setLoadingAdd(true);
     setError(null);
     setSuccess(null);
@@ -891,7 +889,17 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
   return (
     <ThemeProvider>
       <div className="max-w-4xl mx-auto space-y-8">
-        <Title>MATCH CENTRE</Title>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Title>MATCH CENTRE</Title>
+          {isAdmin && match && (
+            <Link
+              to={`/match/${match.id}/referee`}
+              className="inline-flex min-h-11 items-center gap-2 border border-emerald-400/50 px-4 text-sm font-bold text-emerald-300 transition-colors hover:bg-emerald-400/10"
+            >
+              <ClipboardList size={17} /> Referee mode
+            </Link>
+          )}
+        </div>
         {/* Match Header */}
         <Card className="border-yellow-500/30 overflow-hidden">
           <div className="p-6 md:p-8">
@@ -1208,24 +1216,24 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-300 mb-1">PLAYER</label>
-                  <select
+                  <TeamPlayerSelect
+                    inputId="match-centre-goal-scorer"
+                    ariaLabel="Goal scorer"
+                    groups={matchPlayerGroups}
+                    otherPlayers={otherPlayers}
+                    otherPlayersColor={match?.cogni_color || '#94a3b8'}
                     value={selectedPlayerId}
-                    onChange={(e) => {
-                      const playerId = e.target.value;
+                    onChange={(playerId) => {
                       setSelectedPlayerId(playerId);
                       // Prefill the team from the lineup, still editable below.
                       // Unknown player (not in the lineup) clears it rather than
                       // leaving a previous pick that would credit the wrong team.
                       setSelectedGoalTeamId(playerTeamIds.get(Number(playerId)) ?? '');
                     }}
-                    className="w-full px-4 py-2 bg-slate-700 text-white rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none"
-                    required
-                  >
-                    <option value="" disabled>
-                      Select player
-                    </option>
-                    {renderPlayerOptions()}
-                  </select>
+                    clearable={false}
+                    accentColor="#eab308"
+                    placeholder="Search or choose a scorer..."
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-300 mb-1">TEAM</label>
@@ -1275,10 +1283,14 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                 {/* Player - DIFFERENT STATE */}
                 <div>
                   <label className="block text-sm font-bold text-gray-300 mb-1">PLAYER</label>
-                  <select
-                    value={selectedStatsPlayerId} // ✅ Different state
-                    onChange={(e) => {
-                      const playerId = e.target.value;
+                  <TeamPlayerSelect
+                    inputId="match-centre-stats-player"
+                    ariaLabel="Player for match stats"
+                    groups={matchPlayerGroups}
+                    otherPlayers={otherPlayers}
+                    otherPlayersColor={match?.cogni_color || '#94a3b8'}
+                    value={selectedStatsPlayerId}
+                    onChange={(playerId) => {
                       setSelectedStatsPlayerId(playerId);
 
                       // 🆕 AUTO-FILL using YOUR data structure
@@ -1301,14 +1313,10 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
                         setDefensesCount('0');
                       }
                     }}
-                    className="w-full px-4 py-2 bg-slate-700 text-white rounded-lg border border-slate-600 focus:border-yellow-500 focus:outline-none"
-                    required
-                  >
-                    <option value="" disabled>
-                      Select player
-                    </option>
-                    {renderPlayerOptions()}
-                  </select>
+                    clearable={false}
+                    accentColor="#eab308"
+                    placeholder="Search or choose a player..."
+                  />
                 </div>
 
                 {/* Assists */}
