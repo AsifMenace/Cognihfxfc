@@ -195,11 +195,7 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
   }).length;
 
   const refereeMatches = [...matches]
-    .sort(
-      (a, b) =>
-        Math.abs(parseMatchDateTime(a).getTime() - Date.now()) -
-        Math.abs(parseMatchDateTime(b).getTime() - Date.now())
-    )
+    .sort((a, b) => parseMatchDateTime(b).getTime() - parseMatchDateTime(a).getTime())
     .slice(0, 5);
 
   // Sort players by position: GK, DEF, MID, FW
