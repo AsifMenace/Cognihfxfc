@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Users, Trophy, Target, ChevronRight } from 'lucide-react';
+import { Calendar, Users, Trophy, Target, ChevronRight, Flag, ChevronDown } from 'lucide-react';
 import { parseMatchDateTime } from '../components/dateUtils';
 import CountdownTimer from '../components/CountdownTimer';
 import { TeamBadge } from '../components/TeamBadge';
@@ -108,6 +108,7 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | undefined>(undefined);
+  const [showRefMatchPicker, setShowRefMatchPicker] = useState(false);
 
   const BASE_URL = '/.netlify/functions';
 
@@ -192,6 +193,14 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
     );
     return matchDateTime >= now;
   }).length;
+
+  const refereeMatches = [...matches]
+    .sort(
+      (a, b) =>
+        Math.abs(parseMatchDateTime(a).getTime() - Date.now()) -
+        Math.abs(parseMatchDateTime(b).getTime() - Date.now())
+    )
+    .slice(0, 5);
 
   // Sort players by position: GK, DEF, MID, FW
   const sortPlayersByPosition = (players: Player[]): Player[] => {
@@ -377,6 +386,107 @@ const Home: React.FC<HomeProps> = ({ isAdmin }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.1, duration: 0.6 }}
         >
+          {isAdmin && (
+            <section className="mx-auto mb-8 w-full max-w-4xl">
+              <button
+                type="button"
+                aria-expanded={showRefMatchPicker}
+                aria-controls="referee-match-picker"
+                onClick={() => setShowRefMatchPicker((visible) => !visible)}
+                className="mx-auto flex min-h-16 w-full max-w-md items-center justify-center gap-3 rounded-lg border-2 border-yellow-100/80 bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-300 px-6 text-lg font-black tracking-wide text-slate-950 shadow-[0_8px_28px_rgba(251,191,36,0.35)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_34px_rgba(251,191,36,0.5)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-yellow-100 active:translate-y-0"
+              >
+                <Flag size={19} />
+                {showRefMatchPicker ? 'CLOSE REF MODE' : 'ENTER REF MODE'}
+                <ChevronDown
+                  size={18}
+                  className={`transition-transform ${showRefMatchPicker ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {showRefMatchPicker && (
+                <div
+                  id="referee-match-picker"
+                  className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  {refereeMatches.map((match) => {
+                    const homeName =
+                      match.home_team_name ||
+                      (match.isHome ? 'Cogni Hfx FC' : match.opponent_name || match.opponent) ||
+                      match.cogni_name ||
+                      'Home';
+                    const awayName =
+                      match.away_team_name ||
+                      (match.isHome ? match.opponent_name || match.opponent : 'Cogni Hfx FC') ||
+                      match.opponent_name ||
+                      'Away';
+                    const homeColor = match.home_team_color || match.cogni_color || '#22c55e';
+                    const awayColor = match.away_team_color || match.opponent_color || '#f97316';
+                    const homeLogo = match.home_team_logo || match.cogni_logo;
+                    const awayLogo = match.away_team_logo || match.opponent_logo;
+                    const matchDate = parseMatchDateTime(match);
+
+                    return (
+                      <Link
+                        key={match.id}
+                        to={`/match/${match.id}/referee`}
+                        className="group block border border-white/10 bg-slate-900/80 p-4 transition-colors hover:border-emerald-300/60 hover:bg-slate-800"
+                      >
+                        <div className="mb-4 flex items-center justify-between gap-2 text-xs">
+                          <span className="truncate font-bold uppercase tracking-wide text-emerald-300">
+                            {match.competition || 'Fixture'}
+                          </span>
+                          <span className="shrink-0 text-slate-400">
+                            {matchDate.toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-center">
+                          <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                            <TeamBadge
+                              color={homeColor}
+                              name={homeName}
+                              size={36}
+                              logoUrl={homeLogo}
+                            />
+                            <span className="w-full truncate text-sm font-bold text-white">
+                              {homeName}
+                            </span>
+                          </div>
+                          <div className="shrink-0 text-center">
+                            {match.result ? (
+                              <span className="text-lg font-black tabular-nums text-white">
+                                {match.result}
+                              </span>
+                            ) : (
+                              <span className="text-xs font-bold uppercase text-slate-500">vs</span>
+                            )}
+                          </div>
+                          <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                            <TeamBadge
+                              color={awayColor}
+                              name={awayName}
+                              size={36}
+                              logoUrl={awayLogo}
+                            />
+                            <span className="w-full truncate text-sm font-bold text-white">
+                              {awayName}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                  {refereeMatches.length === 0 && (
+                    <p className="text-center text-sm text-slate-400 sm:col-span-2 lg:col-span-3">
+                      No fixtures available.
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
           <div className="flex flex-col sm:flex-row justify-center items-center gap-6 text-center">
             <Link
               to="/squad-creator"

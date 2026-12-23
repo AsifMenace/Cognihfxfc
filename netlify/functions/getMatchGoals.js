@@ -1,4 +1,4 @@
-import { neon } from "@netlify/neon";
+import { neon } from '@netlify/neon';
 
 const sql = neon();
 
@@ -8,7 +8,7 @@ export const handler = async (event) => {
   if (!matchId) {
     return {
       statusCode: 400,
-      body: JSON.stringify({ error: "matchId query parameter is required" }),
+      body: JSON.stringify({ error: 'matchId query parameter is required' }),
     };
   }
 
@@ -25,13 +25,13 @@ export const handler = async (event) => {
     return {
       statusCode: 200,
       body: JSON.stringify(goals),
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: { 'Access-Control-Allow-Origin': '*' },
     };
   } catch (error) {
     return {
       statusCode: 500,
       body: JSON.stringify({ error: error.message }),
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: { 'Access-Control-Allow-Origin': '*' },
     };
   }
 };

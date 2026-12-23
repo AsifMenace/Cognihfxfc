@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Header from './components/Header';
 import Home from './pages/Home';
 import Games from './pages/Games';
@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { AdminLogin } from './components/AdminLogin';
 import { AddMatch } from './pages/AddMatch'; // create this page/component
 import MatchCentre from './pages/MatchCentre';
+import RefereeMode from './pages/RefereeMode';
 import { LeagueStandings } from './pages/LeagueStandings';
 import HallOfFame from './pages/HallOfFame';
 import { AddTeam } from './pages/AddTeam';
@@ -28,6 +29,11 @@ import PlayerMap from './pages/PlayerMap';
 import WcPredict from './pages/WcPredict';
 import WcAdmin from './pages/WcAdmin';
 import ThumbnailGenerator from './pages/ThumbnailGenerator';
+
+function RefereeRoute() {
+  const { id } = useParams<{ id: string }>();
+  return <RefereeMode key={id} />;
+}
 
 function App() {
   const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('adminToken') !== null);
@@ -74,6 +80,20 @@ function App() {
             <Route path="/gallery" element={<Gallery isAdmin={isAdmin} />} />
 
             <Route path="/match/:id" element={<MatchCentre isAdmin={isAdmin} />} />
+            <Route
+              path="/match/:id/referee"
+              element={
+                isAdmin ? (
+                  <RefereeRoute />
+                ) : (
+                  <Navigate
+                    to="/admin-login"
+                    replace
+                    state={{ intended: `/match/${window.location.pathname.split('/')[2]}/referee` }}
+                  />
+                )
+              }
+            />
             {/* Admin login route */}
             <Route path="/admin-login" element={<AdminLogin setIsAdmin={setIsAdmin} />} />
 
