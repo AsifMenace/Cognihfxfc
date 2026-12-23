@@ -20,6 +20,7 @@ import ThemeProvider from '../components/ThemeProvider';
 import { TeamBadge } from '../components/TeamBadge';
 import Select, { GroupBase } from 'react-select';
 import { TeamPlayerSelect } from '../components/TeamPlayerSelect';
+import { getReadableTeamColor, isDarkTeamColor } from '../utils/teamColor';
 
 type Player = {
   id: number;
@@ -182,6 +183,7 @@ const RefereeMode: React.FC = () => {
   const [notice, setNotice] = useState('');
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState('');
+  const [showOtherGoalPlayers, setShowOtherGoalPlayers] = useState(false);
   const [selectedAssistPlayerId, setSelectedAssistPlayerId] = useState('');
   const [assistsCount, setAssistsCount] = useState('0');
   const [isPenalty, setIsPenalty] = useState(false);
@@ -337,41 +339,74 @@ const RefereeMode: React.FC = () => {
   const homeScore = scoreParts ? Number(scoreParts[1]) : 0;
   const awayScore = scoreParts ? Number(scoreParts[2]) : 0;
 
-  function renderPlayerOptions(excludeId?: number) {
-    if (lineupGroups.length === 0) {
-      return players
-        .filter((player) => player.id !== excludeId)
-        .map((player) => (
-          <option key={player.id} value={player.id}>
-            {player.name} ({player.position || 'Player'})
-          </option>
-        ));
-    }
+  const selectedGoalTeam = teamOptions.find((team) => team.id === Number(selectedTeamId));
+  const selectedTeamPlayers = lineups.filter((player) => player.team_id === selectedGoalTeam?.id);
+
+  function renderGoalPlayerTile(player: Player) {
+    const isSelected = Number(selectedPlayerId) === player.id;
+    const teamColor = selectedGoalTeam?.color || '#334155';
+    const teamColorIsDark = isDarkTeamColor(teamColor);
+    const normalizedColor =
+      teamColor.replace('#', '').length === 3
+        ? teamColor
+            .replace('#', '')
+            .split('')
+            .map((channel) => channel + channel)
+            .join('')
+        : teamColor.replace('#', '').slice(0, 6);
+    const tileTint = teamColorIsDark
+      ? isSelected
+        ? '#3b4658'
+        : '#273244'
+      : `#${normalizedColor}${isSelected ? '66' : '40'}`;
+    const tileAccent = teamColorIsDark ? '#cbd5e1' : teamColor;
+    const initials = player.name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('');
+
     return (
-      <>
-        {lineupGroups.map(({ team, players: teamPlayers }) => (
-          <optgroup key={team.id} label={team.name}>
-            {teamPlayers
-              .filter((player) => player.id !== excludeId)
-              .map((player) => (
-                <option key={player.id} value={player.id}>
-                  {player.name} ({player.position || 'Player'})
-                </option>
-              ))}
-          </optgroup>
-        ))}
-        {otherPlayers.length > 0 && (
-          <optgroup label="Other Players">
-            {otherPlayers
-              .filter((player) => player.id !== excludeId)
-              .map((player) => (
-                <option key={player.id} value={player.id}>
-                  {player.name} ({player.position || 'Player'})
-                </option>
-              ))}
-          </optgroup>
+      <button
+        key={player.id}
+        type="button"
+        aria-pressed={isSelected}
+        onClick={() => setSelectedPlayerId(String(player.id))}
+        className="flex aspect-square min-h-[92px] flex-col items-center justify-center gap-2 rounded-md border-2 p-2 text-center transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        style={{
+          borderColor: isSelected
+            ? teamColorIsDark
+              ? '#f8fafc'
+              : teamColor
+            : teamColorIsDark
+              ? '#64748b'
+              : `${teamColor}aa`,
+          backgroundColor: tileTint,
+          boxShadow: `inset 0 -5px 0 ${tileAccent}`,
+        }}
+      >
+        <span
+          className="flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-black uppercase"
+          style={{
+            backgroundColor: teamColorIsDark ? '#e2e8f0' : teamColor,
+            borderColor: teamColorIsDark ? '#f8fafc' : '#ffffff',
+            color: teamColorIsDark ? '#0f172a' : '#ffffff',
+            boxShadow: teamColorIsDark
+              ? '0 0 0 2px rgba(15,23,42,0.8)'
+              : `0 0 0 2px ${teamColor}88`,
+          }}
+        >
+          {initials}
+        </span>
+        <span className="line-clamp-2 w-full text-xs font-extrabold leading-tight text-white drop-shadow-sm">
+          {player.name}
+        </span>
+        {player.position && (
+          <span className="w-full truncate text-[10px] font-medium text-slate-200">
+            {player.position}
+          </span>
         )}
-      </>
+      </button>
     );
   }
 
@@ -561,7 +596,6 @@ const RefereeMode: React.FC = () => {
         setMatch((current) => (current ? { ...current, result: data.result } : current));
       await refreshGoals();
       setSelectedPlayerId('');
-      setSelectedTeamId('');
       setIsPenalty(false);
       setNotice(`${team?.name || 'Team'} goal recorded.`);
     } catch (goalError) {
@@ -740,7 +774,7 @@ const RefereeMode: React.FC = () => {
               {homeScore}
             </p>
           </div>
-          <span className="text-xl font-black text-slate-500">:</span>
+          <span className="text-xl font-black text-slate-300">:</span>
           <div className="flex min-w-0 flex-col items-center gap-2">
             <TeamBadge color={awayTeamColor} name={awayTeamName} size={48} logoUrl={awayTeamLogo} />
             <p className="w-full truncate text-sm font-bold text-white">{awayTeamName}</p>
@@ -807,7 +841,7 @@ const RefereeMode: React.FC = () => {
                   placeholder="No target"
                   className="mt-2 min-h-12 w-full border border-white/15 bg-slate-900 px-3 text-lg font-bold text-white outline-none focus:border-emerald-300"
                 />
-                <span className="mt-1 block normal-case tracking-normal text-slate-500">
+                <span className="mt-1 block normal-case tracking-normal text-slate-300">
                   Optional reminder only; the ref decides when to finish.
                 </span>
               </label>
@@ -921,132 +955,147 @@ const RefereeMode: React.FC = () => {
                     Record goal
                   </span>
                 </h2>
-                <span className="text-xs text-slate-500">Goal times stay on this device</span>
+                <span className="text-xs text-slate-300">Goal times stay on this device</span>
               </div>
               <form onSubmit={handleAddGoal} className="space-y-3">
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-400">
-                  Goal scorer
-                  <Select<PlayerSelectOption, false, PlayerSelectGroup>
-                    inputId="referee-goal-scorer"
-                    aria-label="Goal scorer"
-                    options={scorerOptions}
-                    value={
-                      scorerOptions
-                        .flatMap((group) => group.options)
-                        .find((option) => option.value === Number(selectedPlayerId)) ?? null
-                    }
-                    onChange={(option) => {
-                      const playerId = option ? String(option.value) : '';
-                      setSelectedPlayerId(playerId);
-                      setSelectedTeamId(String(playerTeamIds.get(Number(playerId)) || ''));
-                    }}
-                    isDisabled={!canRecord || busy}
-                    isClearable
-                    placeholder="Search or choose a scorer..."
-                    noOptionsMessage={() => 'No players found'}
-                    formatOptionLabel={({ player, teamLabel, teamColor }) => (
-                      <div className="flex min-h-8 items-center gap-3">
-                        <span
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-black uppercase text-white"
-                          style={{ backgroundColor: `${teamColor}55`, borderColor: teamColor }}
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
+                    1. Choose the team to credit
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {teamOptions.map((team, index) => {
+                      const isSelected = Number(selectedTeamId) === team.id;
+                      const teamColorIsDark = isDarkTeamColor(team.color);
+                      const score = index === 0 ? homeScore : awayScore;
+                      return (
+                        <button
+                          key={team.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          disabled={!canRecord || busy}
+                          onClick={() => {
+                            setSelectedTeamId(String(team.id));
+                            setSelectedPlayerId('');
+                            setShowOtherGoalPlayers(false);
+                          }}
+                          className="flex min-h-24 items-center gap-3 rounded-md border-2 p-3 text-left transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                          style={{
+                            borderColor: isSelected
+                              ? getReadableTeamColor(team.color)
+                              : 'rgba(255,255,255,0.22)',
+                            backgroundColor: isSelected
+                              ? teamColorIsDark
+                                ? '#334155'
+                                : `${team.color}55`
+                              : '#0f172a',
+                            boxShadow: isSelected
+                              ? `inset 0 -4px 0 ${teamColorIsDark ? '#cbd5e1' : team.color}`
+                              : 'none',
+                          }}
                         >
-                          {player.name
-                            .split(/\s+/)
-                            .slice(0, 2)
-                            .map((part) => part[0])
-                            .join('')}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
-                        <span className="shrink-0 text-right text-xs text-slate-400">
-                          <span className="block">{player.position || 'Player'}</span>
-                          <span className="block text-[10px]" style={{ color: teamColor }}>
-                            {teamLabel}
+                          <TeamBadge
+                            color={team.color}
+                            name={team.name}
+                            size={40}
+                            logoUrl={
+                              team.id === match?.home_team_id
+                                ? match.home_team_logo
+                                : team.id === match?.away_team_id
+                                  ? match.away_team_logo
+                                  : team.id === match?.cogni_id
+                                    ? match.cogni_logo
+                                    : match?.opponent_logo
+                            }
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-black text-white">
+                              {team.name}
+                            </span>
+                            <span className="mt-1 block text-2xl font-black tabular-nums text-white">
+                              {score}
+                            </span>
                           </span>
-                        </span>
+                          {isSelected && (
+                            <Check
+                              size={20}
+                              strokeWidth={3}
+                              style={{ color: getReadableTeamColor(team.color) }}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {selectedGoalTeam && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex min-w-0 flex-col items-start gap-1">
+                      <p className="text-xs font-bold uppercase tracking-wide text-slate-300">
+                        2. Choose a player
+                      </p>
+                      <p
+                        className="w-full max-w-full break-words text-sm font-bold leading-snug"
+                        style={{ color: getReadableTeamColor(selectedGoalTeam.color) }}
+                      >
+                        Goal will count for {selectedGoalTeam.name}
+                      </p>
+                    </div>
+                    {selectedTeamPlayers.length > 0 ? (
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        {selectedTeamPlayers.map(renderGoalPlayerTile)}
+                        {otherPlayers.length > 0 && (
+                          <button
+                            type="button"
+                            aria-expanded={showOtherGoalPlayers}
+                            onClick={() => {
+                              setShowOtherGoalPlayers((shown) => !shown);
+                              setSelectedPlayerId('');
+                            }}
+                            className="flex aspect-square min-h-[92px] flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-slate-500 bg-slate-900 p-2 text-center transition hover:border-white hover:bg-slate-800"
+                          >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700 text-2xl font-light text-white">
+                              +
+                            </span>
+                            <span className="text-xs font-bold leading-tight text-white">
+                              Other Players
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-300">
+                              {otherPlayers.length} players
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-400">
+                        No saved lineup for {selectedGoalTeam.name}. Choose from Other Players.
+                      </p>
+                    )}
+
+                    {showOtherGoalPlayers && otherPlayers.length > 0 && (
+                      <div className="space-y-2 border-l-2 border-slate-600 pl-3">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                          Other squad players · credited to {selectedGoalTeam.name}
+                        </p>
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {otherPlayers.map(renderGoalPlayerTile)}
+                        </div>
                       </div>
                     )}
-                    styles={{
-                      control: (base, state) => ({
-                        ...base,
-                        minHeight: 52,
-                        backgroundColor: '#0f172a',
-                        borderColor: state.isFocused ? '#34d399' : 'rgba(255,255,255,0.18)',
-                        borderRadius: 4,
-                        boxShadow: state.isFocused ? '0 0 0 1px #34d399' : 'none',
-                        ':hover': { borderColor: '#34d399' },
-                      }),
-                      input: (base) => ({ ...base, color: '#fff' }),
-                      placeholder: (base) => ({ ...base, color: '#94a3b8' }),
-                      singleValue: (base) => ({ ...base, color: '#fff' }),
-                      menu: (base) => ({
-                        ...base,
-                        zIndex: 30,
-                        overflow: 'hidden',
-                        backgroundColor: '#0f172a',
-                        border: '1px solid rgba(52,211,153,0.35)',
-                        borderRadius: 4,
-                      }),
-                      menuPortal: (base) => ({ ...base, zIndex: 50 }),
-                      groupHeading: (base) => ({
-                        ...base,
-                        marginBottom: 4,
-                        color: '#e2e8f0',
-                        fontSize: 11,
-                        fontWeight: 800,
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
-                      }),
-                      option: (base, state) => ({
-                        ...base,
-                        color: '#f8fafc',
-                        borderLeft: `3px solid ${state.data.teamColor}`,
-                        backgroundColor: state.isSelected
-                          ? `${state.data.teamColor}55`
-                          : state.isFocused
-                            ? 'rgba(255,255,255,0.08)'
-                            : 'transparent',
-                        cursor: 'pointer',
-                      }),
-                      indicatorSeparator: (base) => ({
-                        ...base,
-                        backgroundColor: 'rgba(255,255,255,0.15)',
-                      }),
-                      dropdownIndicator: (base, state) => ({
-                        ...base,
-                        color: state.isFocused ? '#6ee7b7' : '#94a3b8',
-                        ':hover': { color: '#6ee7b7' },
-                      }),
-                    }}
-                    formatGroupLabel={(group) => (
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-white/50"
-                          style={{ backgroundColor: group.color }}
-                        />
-                        {group.label}
-                      </span>
+
+                    {selectedPlayerId && (
+                      <button
+                        type="submit"
+                        disabled={!canRecord || busy}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-emerald-400 to-lime-300 px-4 font-black text-emerald-950 shadow-lg shadow-emerald-500/15 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Plus size={19} strokeWidth={3} />
+                        {busy ? 'Saving goal…' : `Add goal for ${selectedGoalTeam.name}`}
+                      </button>
                     )}
-                    className="mt-1"
-                    menuPortalTarget={document.body}
-                  />
-                </label>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-400">
-                  Team credited
-                  <select
-                    required
-                    value={selectedTeamId}
-                    disabled={!canRecord || busy}
-                    onChange={(event) => setSelectedTeamId(event.target.value)}
-                    className="mt-1 min-h-12 w-full border border-white/15 bg-slate-900 px-3 text-sm text-white outline-none focus:border-emerald-300 disabled:opacity-50"
-                  >
-                    <option value="">Select team</option>
-                    {teamOptions.map((team) => (
-                      <option key={team.id} value={team.id}>
-                        {team.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  </div>
+                )}
+
                 <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-slate-300">
                   <input
                     type="checkbox"
@@ -1057,14 +1106,6 @@ const RefereeMode: React.FC = () => {
                   />
                   Penalty (referee log only)
                 </label>
-                <button
-                  type="submit"
-                  disabled={!canRecord || busy}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-gradient-to-r from-emerald-400 to-lime-300 px-4 font-black text-emerald-950 shadow-lg shadow-emerald-500/15 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Plus size={19} strokeWidth={3} />
-                  {busy ? 'Saving…' : 'Add goal'}
-                </button>
               </form>
             </div>
 
@@ -1078,7 +1119,7 @@ const RefereeMode: React.FC = () => {
                     Update assists
                   </span>
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-300">
                   Set the player’s match total, separately from goals.
                 </p>
               </div>
@@ -1106,8 +1147,14 @@ const RefereeMode: React.FC = () => {
                   formatOptionLabel={({ player, teamLabel, teamColor }) => (
                     <div className="flex min-h-8 items-center gap-3">
                       <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-black uppercase text-white"
-                        style={{ backgroundColor: `${teamColor}55`, borderColor: teamColor }}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-black uppercase"
+                        style={{
+                          backgroundColor: isDarkTeamColor(teamColor)
+                            ? '#e2e8f0'
+                            : `${teamColor}55`,
+                          borderColor: getReadableTeamColor(teamColor),
+                          color: isDarkTeamColor(teamColor) ? '#0f172a' : '#ffffff',
+                        }}
                       >
                         {player.name
                           .split(/\s+/)
@@ -1116,9 +1163,12 @@ const RefereeMode: React.FC = () => {
                           .join('')}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
-                      <span className="shrink-0 text-right text-xs text-slate-400">
+                      <span className="shrink-0 text-right text-xs text-slate-300">
                         <span className="block">{player.position || 'Player'}</span>
-                        <span className="block text-[10px]" style={{ color: teamColor }}>
+                        <span
+                          className="block text-[10px] font-semibold"
+                          style={{ color: getReadableTeamColor(teamColor) }}
+                        >
                           {teamLabel}
                         </span>
                       </span>
@@ -1134,8 +1184,8 @@ const RefereeMode: React.FC = () => {
                       boxShadow: state.isFocused ? '0 0 0 1px #38bdf8' : 'none',
                       ':hover': { borderColor: '#38bdf8' },
                     }),
-                    input: (base) => ({ ...base, color: '#fff' }),
-                    placeholder: (base) => ({ ...base, color: '#94a3b8' }),
+                    input: (base) => ({ ...base, color: '#fff', fontSize: '16px' }),
+                    placeholder: (base) => ({ ...base, color: '#cbd5e1' }),
                     singleValue: (base) => ({ ...base, color: '#fff' }),
                     menu: (base) => ({
                       ...base,
@@ -1255,7 +1305,7 @@ const RefereeMode: React.FC = () => {
                   <Square size={15} fill="currentColor" /> Red card
                 </button>
               </div>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-300">
                 Cards are stored only in this device’s referee log.
               </p>
             </div>
@@ -1295,10 +1345,10 @@ const RefereeMode: React.FC = () => {
             <section aria-label="Goal list">
               <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                 <h2 className="text-sm font-black uppercase tracking-widest text-white">Goals</h2>
-                <span className="text-xs text-slate-500">{goals.length} recorded</span>
+                <span className="text-xs text-slate-300">{goals.length} recorded</span>
               </div>
               {goals.length === 0 ? (
-                <p className="py-5 text-sm text-slate-500">No goals recorded yet.</p>
+                <p className="py-5 text-sm text-slate-300">No goals recorded yet.</p>
               ) : (
                 <ul className="divide-y divide-white/10">
                   {goals.map((goal) => {
@@ -1314,7 +1364,7 @@ const RefereeMode: React.FC = () => {
                               {localGoal.penalty ? ' · Penalty' : ''}
                             </p>
                           ) : (
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-slate-300">
                               Time not recorded on this device
                             </p>
                           )}
@@ -1359,7 +1409,7 @@ const RefereeMode: React.FC = () => {
                 </button>
               </div>
               {sortedEvents.length === 0 ? (
-                <p className="py-5 text-sm text-slate-500">
+                <p className="py-5 text-sm text-slate-300">
                   Cards, notes, goals, and event times recorded here stay on this device until
                   cleared.
                 </p>
@@ -1385,7 +1435,7 @@ const RefereeMode: React.FC = () => {
                           <p className="break-words text-sm font-semibold text-slate-200">
                             {label}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-slate-300">
                             {event.periodLabel} · {formatClock(event.elapsedSeconds)}
                           </p>
                         </div>
@@ -1398,7 +1448,7 @@ const RefereeMode: React.FC = () => {
           </aside>
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-slate-500">
+        <footer className="flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-slate-300">
           <span className="inline-flex items-center gap-2">
             <Timer size={14} /> Clock and referee log saved on this device
           </span>

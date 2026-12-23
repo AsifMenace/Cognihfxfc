@@ -889,6 +889,14 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
   return (
     <ThemeProvider>
       <div className="max-w-4xl mx-auto space-y-8">
+        <div className="text-center">
+          <Link
+            to="/games"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-600 text-white font-bold rounded-full hover:scale-105 transition-all shadow-lg"
+          >
+            BACK TO GAMES
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Title>MATCH CENTRE</Title>
           {isAdmin && match && (
@@ -1817,16 +1825,6 @@ const MatchCentre: React.FC<MatchCentreProps> = ({ isAdmin }) => {
             </div>
           </div>
         )}
-
-        {/* Back Button */}
-        <div className="text-center">
-          <Link
-            to="/games"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-600 text-white font-bold rounded-full hover:scale-105 transition-all shadow-lg"
-          >
-            BACK TO GAMES
-          </Link>
-        </div>
       </div>
     </ThemeProvider>
   );
